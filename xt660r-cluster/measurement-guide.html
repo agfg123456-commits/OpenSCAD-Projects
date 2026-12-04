@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XT660R lens measurements</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: workshop drawing sheet, exact and calm, nothing decorative.
+   IDEA: an engineering print with balloon callouts you fill in at the bench.
+   PICTURE: plan view of the cluster face with the three acrylic parts in safety yellow, then dimensioned details.
+   COLOUR and TYPE: white, black, concrete planes for the cover plastic, yellow only for the parts being made; Hanken Grotesk.
+   LAYOUT: overview first, shared cross-section, then A/B/C each with drawing left and fields right, copy-out box last. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#efefea);--mut:light-dark(#5c5c58,#a6a6a0);--con:light-dark(#d8d8d4,#3a3a37);--lens:light-dark(#fff6a3,#4d4718);--y:#ffe600;--line:light-dark(#c9c9c4,#45453f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:600;margin:0 0 12px;text-wrap:balance}
+h2{font-size:28px;line-height:1.1;font-weight:600;margin:0 0 8px;text-wrap:balance}
+h3{font-size:17px;margin:20px 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:70ch}
+.mut{color:var(--mut)}
+.lead{font-size:17px}
+svg{display:block;width:100%;height:auto;color:var(--ink)}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mut);margin-top:8px;max-width:70ch}
+.cov{fill:var(--con);stroke:currentColor;stroke-width:2}
+.lz{fill:var(--y);stroke:#141414;stroke-width:2}
+.ln{fill:var(--lens);stroke:currentColor;stroke-width:2.5}
+.th{fill:none;stroke:currentColor;stroke-width:1.5}
+.dim{stroke:currentColor;stroke-width:1.2;fill:none}
+.ext{stroke:currentColor;stroke-width:.8;stroke-dasharray:3 3;fill:none}
+.dsh{stroke:currentColor;stroke-width:1.2;stroke-dasharray:6 5;fill:none}
+.big{font-size:30px;font-weight:700;fill:#141414}
+.sm{font-size:12px;fill:currentColor}
+.tg rect{fill:var(--y);stroke:#141414;stroke-width:1}
+.tg text{font-size:12px;font-weight:700;fill:#141414}
+.dot{fill:var(--ink)}
+.ctr{text-anchor:middle;dominant-baseline:central}
+.split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:start}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.sec{border-top:2px solid var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:16px;font-size:15px}
+.key b{display:inline-block;background:var(--y);color:#141414;min-width:26px;text-align:center;border:1px solid #141414;margin-right:6px}
+.note{background:var(--con);padding:16px 20px;max-width:none}
+.note p{margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.c{font-weight:700;white-space:nowrap;width:3.2em}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--mut);border-radius:4px;padding:8px 10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+td.v{width:8.5em}
+.tubes td.v{width:5.5em}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 20px;border:2px solid var(--ink);background:var(--y);color:#141414;border-radius:4px;cursor:pointer}
+textarea{min-height:260px;font-size:14px;line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}
+ul{margin:0 0 12px;padding-left:20px;max-width:70ch}
+li{margin-bottom:4px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}td.v{width:6.5em}}
+</style>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap">
+<h1>Measure these three pieces, then copy the numbers back to me</h1>
+<p class="lead">Only the acrylic needs drawing. The light tubes already line up with this face, so I just need where each tube end sits inside its window. Work in millimetres, to 0.1 mm.</p>
+<figure>
+<svg viewBox="0 0 900 430" role="img" aria-label="Plan view of the cluster face showing the three acrylic parts: A the indicator lens on the left, B the round logo disc, C the triangular key window">
+<path class="cov" d="M30,150 L250,95 L330,60 L600,30 L850,50 Q880,55 880,90 L870,360 Q865,400 825,405 L560,410 Q520,410 505,380 L430,260 L300,255 L60,280 Q30,282 30,250 Z"/>
+<polygon class="lz" points="60,180 300,128 318,205 70,240"/>
+<text class="big ctr" x="190" y="188">A</text>
+<ellipse class="th" cx="390" cy="135" rx="28" ry="17"/><text class="sm ctr" x="390" y="135">MODE</text>
+<ellipse class="th" cx="395" cy="200" rx="28" ry="17"/><text class="sm ctr" x="395" y="200">CLR</text>
+<circle class="lz" cx="520" cy="108" r="38"/>
+<text class="big ctr" x="520" y="108">B</text>
+<polygon class="lz" points="585,122 735,82 748,138"/>
+<text class="big ctr" x="708" y="115">C</text>
+<rect class="th" x="560" y="178" width="270" height="190" rx="4"/>
+<text class="sm ctr" x="695" y="273">LCD stays as it is</text>
+</svg>
+<figcaption>The face from the Chinese cluster, drawn roughly to the OEM layout. Yellow marks the three acrylic parts to make; everything grey stays.</figcaption>
+</figure>
+<div class="key">
+<span><b>A</b>Indicator lens (6 icons)</span>
+<span><b>B</b>Logo disc</span>
+<span><b>C</b>Key window</span>
+</div>
+</div>
+</header>
+
+<section class="band" style="padding-top:0">
+<div class="wrap note">
+<p><strong>Faster alternative:</strong> lay the cover face down on a flatbed scanner at 600 dpi (once with the lenses in, once out if they come out) and scan the broken OEM pieces too. With those I only need the depths from the cross-section below: R, T, L and LT for each piece.</p>
+</div>
+</section>
+
+<section class="band sec">
+<div class="wrap split">
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-label="Cross-section through a lens sitting in the cover, showing recess R, lens thickness T, lip overhang L and lip thickness LT">
+<polygon class="cov" points="20,50 170,50 170,100 135,100 135,130 20,130"/>
+<polygon class="cov" points="470,50 620,50 620,130 505,130 505,100 470,100"/>
+<polygon class="ln" points="172,66 468,66 468,100 503,100 503,118 137,118 137,100 172,100"/>
+<text class="sm" x="22" y="40">Cover face (front)</text>
+<text class="sm" x="22" y="148">Back of cover</text>
+<text class="sm ctr" x="320" y="38">Visible opening</text>
+<line class="dim" x1="190" y1="50" x2="190" y2="66"/>
+<line class="ext" x1="170" y1="50" x2="196" y2="50"/>
+<g class="tg"><rect x="200" y="50" width="26" height="16"/><text class="ctr" x="213" y="58">R</text></g>
+<line class="dim" x1="400" y1="66" x2="400" y2="118"/>
+<g class="tg"><rect x="408" y="83" width="26" height="18"/><text class="ctr" x="421" y="92">T</text></g>
+<line class="ext" x1="468" y1="100" x2="468" y2="168"/>
+<line class="ext" x1="503" y1="118" x2="503" y2="168"/>
+<line class="dim" x1="468" y1="162" x2="503" y2="162"/>
+<g class="tg"><rect x="472" y="172" width="26" height="18"/><text class="ctr" x="485" y="181">L</text></g>
+<line class="dim" x1="100" y1="168" x2="150" y2="110"/>
+<g class="tg"><rect x="80" y="168" width="34" height="18"/><text class="ctr" x="97" y="177">LT</text></g>
+<rect class="dsh" x="305" y="150" width="30" height="62"/>
+<text class="sm" x="295" y="190" text-anchor="end">OEM light tube (no change)</text>
+</svg>
+<figcaption>Cross-section, the same for all three pieces. If the lens sits flush, R is 0. If it has no lip on the back, L and LT are 0.</figcaption>
+</figure>
+<div>
+<h2>How each lens sits</h2>
+<p>The outline drawings below are the visible opening in the cover. This section covers the depth.</p>
+<ul>
+<li><strong>R</strong>: how far the lens face sits below the cover face. Use the depth rod on the calipers.</li>
+<li><strong>T</strong>: total lens thickness, lip included.</li>
+<li><strong>L</strong>: how far the back lip sticks out past the edge of the opening.</li>
+<li><strong>LT</strong>: thickness of that lip.</li>
+</ul>
+<p class="mut">If a lens pops out, measure the lens itself for T, L and LT; it is more exact than measuring the cover.</p>
+</div>
+</div>
+</section>
+
+<section class="band sec">
+<div class="wrap split">
+<div>
+<h2>A · Indicator lens</h2>
+<figure>
+<svg viewBox="0 0 640 290" role="img" aria-label="Opening A with corners P1 to P4, edges A1 to A4, diagonals A5 and A6, corner radius A7">
+<polygon class="ln" points="80,70 500,70 540,240 90,170"/>
+<line class="dsh" x1="80" y1="70" x2="540" y2="240"/>
+<line class="dsh" x1="500" y1="70" x2="90" y2="170"/>
+<text class="sm" x="52" y="62">P1</text><text class="sm" x="506" y="60">P2</text>
+<text class="sm" x="548" y="256">P3</text><text class="sm" x="62" y="188">P4</text>
+<g class="tg"><rect x="273" y="40" width="34" height="18"/><text class="ctr" x="290" y="49">A1</text></g>
+<g class="tg"><rect x="546" y="138" width="34" height="18"/><text class="ctr" x="563" y="147">A2</text></g>
+<g class="tg"><rect x="300" y="212" width="34" height="18"/><text class="ctr" x="317" y="221">A3</text></g>
+<g class="tg"><rect x="30" y="111" width="34" height="18"/><text class="ctr" x="47" y="120">A4</text></g>
+<g class="tg"><rect x="178" y="103" width="34" height="18"/><text class="ctr" x="195" y="112">A5</text></g>
+<g class="tg"><rect x="380" y="86" width="34" height="18"/><text class="ctr" x="397" y="95">A6</text></g>
+<path class="dim" d="M486,70 Q500,70 503,82"/>
+<line class="dim" x1="500" y1="76" x2="560" y2="30"/>
+<g class="tg"><rect x="560" y="20" width="34" height="18"/><text class="ctr" x="577" y="29">A7</text></g>
+</svg>
+<figcaption>Outline of the opening. Four edges plus both diagonals fix the shape exactly; A7 is the corner radius (one typical value is fine).</figcaption>
+</figure>
+<figure style="margin-top:24px">
+<svg viewBox="0 0 640 260" role="img" aria-label="Light tube positions in opening A, each measured as X along the top edge from P1 and Y down from the top edge">
+<polygon class="ln" points="80,70 500,70 540,240 90,170"/>
+<line class="ext" x1="80" y1="70" x2="80" y2="30"/>
+<line class="ext" x1="270" y1="150" x2="270" y2="30"/>
+<line class="dim" x1="80" y1="40" x2="270" y2="40"/>
+<g class="tg"><rect x="162" y="31" width="26" height="18"/><text class="ctr" x="175" y="40">X</text></g>
+<line class="ext" x1="270" y1="150" x2="296" y2="150"/>
+<line class="dim" x1="290" y1="70" x2="290" y2="150"/>
+<g class="tg"><rect x="296" y="101" width="26" height="18"/><text class="ctr" x="309" y="110">Y</text></g>
+<g>
+<circle class="dot" cx="150" cy="150" r="7"/><text class="sm ctr" x="150" y="170">1</text>
+<circle class="dot" cx="210" cy="150" r="7"/><text class="sm ctr" x="210" y="170">2</text>
+<circle class="dot" cx="270" cy="150" r="7"/><text class="sm ctr" x="270" y="170">3</text>
+<circle class="dot" cx="350" cy="150" r="7"/><text class="sm ctr" x="350" y="170">4</text>
+<circle class="dot" cx="420" cy="150" r="7"/><text class="sm ctr" x="420" y="170">5</text>
+<circle class="dot" cx="450" cy="100" r="7"/><text class="sm ctr" x="470" y="100">6</text>
+</g>
+</svg>
+<figcaption>With the lens out and the cover on the OEM housing, look through the window at each tube end. X runs along the top edge from P1; Y runs straight down from the top edge. Dot positions here are only placeholders.</figcaption>
+</figure>
+</div>
+<div>
+<h3>Outline and depth</h3>
+<table><tbody id="tA"></tbody></table>
+<h3>Light tubes</h3>
+<p class="mut" style="font-size:14px">Colour: switch the ignition on and note what each light shows.</p>
+<div class="scroll"><table class="tubes"><thead><tr><th>#</th><th>Icon</th><th>X</th><th>Y</th><th>Colour</th></tr></thead><tbody id="tT"></tbody></table></div>
+</div>
+</div>
+</section>
+
+<section class="band sec">
+<div class="wrap split">
+<div>
+<h2>B · Logo disc</h2>
+<figure>
+<svg viewBox="0 0 640 260" role="img" aria-label="Round logo recess B with diameter B1">
+<circle class="ln" cx="320" cy="130" r="95"/>
+<line class="ext" x1="225" y1="130" x2="225" y2="250"/>
+<line class="ext" x1="415" y1="130" x2="415" y2="250"/>
+<line class="dim" x1="225" y1="240" x2="415" y2="240"/>
+<g class="tg"><rect x="303" y="231" width="34" height="18"/><text class="ctr" x="320" y="240">B1</text></g>
+<line class="dsh" x1="320" y1="50" x2="320" y2="210"/>
+<line class="dsh" x1="240" y1="130" x2="400" y2="130"/>
+</svg>
+<figcaption>No light behind this one, so only the size and depth matter. If the recess is not a true circle, or has a flat or notch, note it.</figcaption>
+</figure>
+</div>
+<div>
+<h3>Size, depth and finish</h3>
+<table><tbody id="tB"></tbody></table>
+</div>
+</div>
+</section>
+
+<section class="band sec">
+<div class="wrap split">
+<div>
+<h2>C · Key window</h2>
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-label="Triangular key window C with edges C1 to C3, corner radius C4 and the light tube measured X from the tip and Y up from the bottom edge">
+<polygon class="ln" points="60,150 500,60 540,160"/>
+<text class="sm" x="30" y="156">Tip</text>
+<g class="tg"><rect x="248" y="76" width="34" height="18"/><text class="ctr" x="265" y="85">C1</text></g>
+<g class="tg"><rect x="548" y="100" width="34" height="18"/><text class="ctr" x="565" y="109">C2</text></g>
+<g class="tg"><rect x="284" y="166" width="34" height="18"/><text class="ctr" x="301" y="175">C3</text></g>
+<path class="dim" d="M486,63 Q500,60 505,72"/>
+<line class="dim" x1="500" y1="66" x2="540" y2="40"/>
+<g class="tg"><rect x="540" y="30" width="34" height="18"/><text class="ctr" x="557" y="39">C4</text></g>
+<circle class="dot" cx="430" cy="120" r="7"/>
+<line class="ext" x1="60" y1="150" x2="60" y2="212"/>
+<line class="ext" x1="430" y1="127" x2="430" y2="212"/>
+<line class="dim" x1="60" y1="205" x2="430" y2="205"/>
+<g class="tg"><rect x="222" y="196" width="26" height="18"/><text class="ctr" x="235" y="205">X</text></g>
+<line class="ext" x1="430" y1="120" x2="456" y2="120"/>
+<line class="dim" x1="450" y1="120" x2="450" y2="157"/>
+<g class="tg"><rect x="458" y="128" width="26" height="18"/><text class="ctr" x="471" y="137">Y</text></g>
+</svg>
+<figcaption>X runs from the narrow tip toward the wide end; Y runs straight up from the bottom edge C3 to the centre of the tube end.</figcaption>
+</figure>
+</div>
+<div>
+<h3>Outline, tube and depth</h3>
+<table><tbody id="tC"></tbody></table>
+</div>
+</div>
+</section>
+
+<section class="band sec">
+<div class="wrap split">
+<div>
+<h2>Send it back</h2>
+<p>Everything you type is kept in this browser and collected below, blanks included so I can see what is missing. Press Copy and paste it into our chat, along with any scans.</p>
+<h3>Look</h3>
+<table><tbody id="tG"></tbody></table>
+<h3>Anything odd</h3>
+<textarea id="f-notes" data-out="Notes" style="min-height:110px;font-family:inherit;font-size:16px" placeholder="Clips, glue, a notch on the logo recess…"></textarea>
+</div>
+<div>
+<div class="row"><button id="copy" type="button">Copy all measurements</button><span id="msg" class="mut" role="status"></span></div>
+<textarea id="out" readonly aria-label="Collected measurements"></textarea>
+</div>
+</div>
+</section>
+
+<script>
+{
+const DEPTH = p => [[p+'-R','Lens face below cover face'],[p+'-T','Lens thickness'],[p+'-L','Back lip overhang'],[p+'-LT','Lip thickness']];
+const HOLD = ['Not sure','Glued from behind','Double-sided tape','Clips or tabs','Melted plastic posts','Press fit'];
+const COL = ['Not sure','Green','Amber','Blue','Red','White'];
+const ICONS = ['Check engine','Turn signal','Fuel','High beam','Neutral','Coolant temp'];
+const A = [['A1','Top edge, P1 → P2'],['A2','Right edge, P2 → P3'],['A3','Bottom edge, P3 → P4'],['A4','Left edge, P4 → P1'],['A5','Diagonal P1 → P3'],['A6','Diagonal P2 → P4'],['A7','Corner radius'],['A-Ø','Light tube end diameter'],...DEPTH('A'),['A-hold','How the lens is held',HOLD]];
+const B = [['B1','Diameter'],...DEPTH('B'),['B-hold','How the disc is held',HOLD],['B-fin','Finish',['Not sure','Chrome-look disc','White print on black','Plain black, add emblem later']]];
+const C = [['C1','Top edge, tip → wide end'],['C2','Wide end'],['C3','Bottom edge, wide end → tip'],['C4','Corner radius'],['C-X','Tube centre from tip'],['C-Y','Tube centre up from bottom edge'],['C-Ø','Light tube end diameter'],...DEPTH('C'),['C-hold','How the lens is held',HOLD],['C-col','Key light colour',COL]];
+const G = [['G-dead','Dead-front (icons hidden until lit)',['Yes, like the OEM','No, icons always visible','Not sure']]];
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const field = (id, label, opts) => opts
+  ? `<select id="f-${id}" data-out="${esc(id.replace('-',' ')+' '+label)}">${opts.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`
+  : `<input id="f-${id}" data-out="${esc(id.replace('-',' ')+' '+label)} (mm)" inputmode="decimal" placeholder="mm" autocomplete="off">`;
+const rows = list => list.map(([id,label,opts]) => opts
+  ? `<tr><td colspan="3"><label for="f-${id}" style="display:block;font-size:14px;margin-bottom:4px">${esc(label)}</label>${field(id,label,opts)}</td></tr>`
+  : `<tr><td class="c">${esc(id.split('-').pop())}</td><td><label for="f-${id}">${esc(label)}</label></td><td class="v">${field(id,label)}</td></tr>`).join('');
+
+document.getElementById('tA').innerHTML = rows(A);
+document.getElementById('tB').innerHTML = rows(B);
+document.getElementById('tC').innerHTML = rows(C);
+document.getElementById('tG').innerHTML = rows(G);
+document.getElementById('tT').innerHTML = ICONS.map((n,i) => {
+  const k = 'T'+(i+1);
+  return `<tr><td class="c">${i+1}</td>
+  <td><select id="f-${k}n" data-out="Tube ${i+1} icon" aria-label="Tube ${i+1} icon">${ICONS.map(o=>`<option${o===n?' selected':''}>${esc(o)}</option>`).join('')}</select></td>
+  <td class="v"><input id="f-${k}x" data-out="Tube ${i+1} X (mm)" inputmode="decimal" placeholder="X" aria-label="Tube ${i+1} X"></td>
+  <td class="v"><input id="f-${k}y" data-out="Tube ${i+1} Y (mm)" inputmode="decimal" placeholder="Y" aria-label="Tube ${i+1} Y"></td>
+  <td><select id="f-${k}c" data-out="Tube ${i+1} colour" aria-label="Tube ${i+1} colour">${COL.map(o=>`<option>${esc(o)}</option>`).join('')}</select></td></tr>`;
+}).join('');
+
+const KEY = 'xt660r-lens-measure';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+const els = [...document.querySelectorAll('[data-out]')];
+for (const el of els) if (saved[el.id] != null) el.value = saved[el.id];
+
+const out = document.getElementById('out');
+const build = () => {
+  const lines = ['XT660R cluster lens measurements (mm)'];
+  for (const el of els) lines.push(`${el.dataset.out}: ${el.value.trim() || '—'}`);
+  out.value = lines.join('\n');
+};
+const save = () => {
+  const o = {};
+  for (const el of els) o[el.id] = el.value;
+  try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+  build();
+};
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.out) save(); });
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.out) save(); });
+build();
+
+const msg = document.getElementById('msg');
+document.getElementById('copy').addEventListener('click', async () => {
+  build();
+  try { await navigator.clipboard.writeText(out.value); msg.textContent = 'Copied.'; }
+  catch (e) { out.focus(); out.select(); msg.textContent = 'Selected — press Ctrl/Cmd+C to copy.'; }
+});
+}
+</script>
+</body>
+</html>

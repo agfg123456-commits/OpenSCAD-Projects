@@ -69,7 +69,7 @@ li{margin-bottom:4px}
 <header class="band">
 <div class="wrap">
 <h1>Measure these three pieces, then copy the numbers back to me</h1>
-<p class="lead">Only the acrylic needs drawing. The light tubes already line up with this face, so I just need where each tube end sits inside its window. Work in millimetres, to 0.1 mm.</p>
+<p class="lead">Three acrylic pieces plus a printed 6-cell grid behind the indicator lens. The light tubes already line up with this face, so I just need the window outlines, the depths, and where each tube end sits. Work in millimetres, to 0.1 mm.</p>
 <figure>
 <svg viewBox="0 0 900 430" role="img" aria-label="Plan view of the cluster face showing the three acrylic parts: A the indicator lens on the left, B the round logo disc, C the triangular key window">
 <path class="cov" d="M30,150 L250,95 L330,60 L600,30 L850,50 Q880,55 880,90 L870,360 Q865,400 825,405 L560,410 Q520,410 505,380 L430,260 L300,255 L60,280 Q30,282 30,250 Z"/>
@@ -96,47 +96,48 @@ li{margin-bottom:4px}
 
 <section class="band" style="padding-top:0">
 <div class="wrap note">
-<p><strong>Faster alternative:</strong> lay the cover face down on a flatbed scanner at 600 dpi (once with the lenses in, once out if they come out) and scan the broken OEM pieces too. With those I only need the depths from the cross-section below: R, T, L and LT for each piece.</p>
+<p><strong>Faster alternative:</strong> scan the cover at 600 dpi on a flatbed, once face down (front opening) and once face up (back pocket), plus the broken OEM pieces. No scanner? Press paper over the back pocket and rub a pencil along the edge for a true-size outline, then photograph it flat beside a ruler. With scans I only need F, P and T.</p>
 </div>
 </section>
 
 <section class="band sec">
 <div class="wrap split">
 <figure>
-<svg viewBox="0 0 640 230" role="img" aria-label="Cross-section through a lens sitting in the cover, showing recess R, lens thickness T, lip overhang L and lip thickness LT">
-<polygon class="cov" points="20,50 170,50 170,100 135,100 135,130 20,130"/>
-<polygon class="cov" points="470,50 620,50 620,130 505,130 505,100 470,100"/>
-<polygon class="ln" points="172,66 468,66 468,100 503,100 503,118 137,118 137,100 172,100"/>
+<svg viewBox="0 0 640 240" role="img" aria-label="Cross-section of window A: a flat lens drops into the back pocket against the ledge, held by a new printed grid. Dimensions F front wall, W ledge width, P pocket depth, T lens thickness">
+<polygon class="cov" points="20,50 170,50 170,80 130,80 130,140 110,140 110,80 20,80"/>
+<polygon class="cov" points="470,50 620,50 620,80 530,80 530,140 510,140 510,80 470,80"/>
+<rect class="ln" x="132" y="80" width="376" height="16"/>
+<g fill="currentColor"><rect x="132" y="96" width="8" height="44"/><rect x="500" y="96" width="8" height="44"/><rect x="215" y="96" width="5" height="44"/><rect x="290" y="96" width="5" height="44"/><rect x="365" y="96" width="5" height="44"/><rect x="430" y="96" width="5" height="44"/></g>
 <text class="sm" x="22" y="40">Cover face (front)</text>
-<text class="sm" x="22" y="148">Back of cover</text>
+<text class="sm" x="22" y="158">Back of cover</text>
 <text class="sm ctr" x="320" y="38">Visible opening</text>
-<line class="dim" x1="190" y1="50" x2="190" y2="66"/>
-<line class="ext" x1="170" y1="50" x2="196" y2="50"/>
-<g class="tg"><rect x="200" y="50" width="26" height="16"/><text class="ctr" x="213" y="58">R</text></g>
-<line class="dim" x1="400" y1="66" x2="400" y2="118"/>
-<g class="tg"><rect x="408" y="83" width="26" height="18"/><text class="ctr" x="421" y="92">T</text></g>
-<line class="ext" x1="468" y1="100" x2="468" y2="168"/>
-<line class="ext" x1="503" y1="118" x2="503" y2="168"/>
-<line class="dim" x1="468" y1="162" x2="503" y2="162"/>
-<g class="tg"><rect x="472" y="172" width="26" height="18"/><text class="ctr" x="485" y="181">L</text></g>
-<line class="dim" x1="100" y1="168" x2="150" y2="110"/>
-<g class="tg"><rect x="80" y="168" width="34" height="18"/><text class="ctr" x="97" y="177">LT</text></g>
-<rect class="dsh" x="305" y="150" width="30" height="62"/>
-<text class="sm" x="295" y="190" text-anchor="end">OEM light tube (no change)</text>
+<line class="dim" x1="185" y1="50" x2="185" y2="80"/>
+<g class="tg"><rect x="192" y="56" width="26" height="18"/><text class="ctr" x="205" y="65">F</text></g>
+<line class="ext" x1="470" y1="50" x2="470" y2="22"/><line class="ext" x1="510" y1="80" x2="510" y2="22"/>
+<line class="dim" x1="470" y1="28" x2="510" y2="28"/>
+<g class="tg"><rect x="516" y="19" width="26" height="18"/><text class="ctr" x="529" y="28">W</text></g>
+<line class="ext" x1="530" y1="140" x2="566" y2="140"/>
+<line class="dim" x1="560" y1="80" x2="560" y2="140"/>
+<g class="tg"><rect x="568" y="101" width="26" height="18"/><text class="ctr" x="581" y="110">P</text></g>
+<line class="dim" x1="460" y1="90" x2="460" y2="160"/>
+<g class="tg"><rect x="447" y="160" width="26" height="18"/><text class="ctr" x="460" y="169">T</text></g>
+<line class="dim" x1="150" y1="198" x2="215" y2="128"/>
+<text class="sm" x="22" y="212">New printed 6-cell grid</text>
+<rect class="dsh" x="320" y="160" width="26" height="58"/>
+<text class="sm" x="356" y="200">OEM light tube (no change)</text>
 </svg>
-<figcaption>Cross-section, the same for all three pieces. If the lens sits flush, R is 0. If it has no lip on the back, L and LT are 0.</figcaption>
+<figcaption>Window A as it is now: the front opening is smaller than the pocket behind it, leaving a ledge all round. The new lens is a flat sheet cut to the pocket outline; the printed grid holds it against the ledge.</figcaption>
 </figure>
 <div>
-<h2>How each lens sits</h2>
-<p>The outline drawings below are the visible opening in the cover. This section covers the depth.</p>
+<h2>How the lens sits</h2>
+<p>Lay a caliper across the back of the cover for these. The lens and grid are made to fit them.</p>
 <ul>
-<li><strong>R</strong>: how far the lens face sits below the cover face. Use the depth rod on the calipers.</li>
-<li><strong>T</strong>: total lens thickness, lip included.</li>
-<li><strong>L</strong>: how far the back lip sticks out past the edge of the opening.</li>
-<li><strong>LT</strong>: thickness of that lip.</li>
+<li><strong>F</strong>: front wall, from the cover face to the ledge the lens rests on. Depth rod down through the opening.</li>
+<li><strong>W</strong>: ledge width, how far the pocket reaches past the opening. A check value; the two outlines give it too.</li>
+<li><strong>P</strong>: pocket depth, from the ledge up to the top of the pocket wall.</li>
+<li><strong>T</strong>: thickness of the old lens, if it survived.</li>
 </ul>
-<p class="mut">If a lens pops out, measure the lens itself for T, L and LT; it is more exact than measuring the cover.</p>
-</div>
+<p class="mut">Clean the old glue off the ledge first (isopropyl alcohol and a plastic scraper, never acetone) or every depth will read high.</p>
 </div>
 </section>
 
@@ -161,7 +162,7 @@ li{margin-bottom:4px}
 <line class="dim" x1="500" y1="76" x2="560" y2="30"/>
 <g class="tg"><rect x="560" y="20" width="34" height="18"/><text class="ctr" x="577" y="29">A7</text></g>
 </svg>
-<figcaption>Outline of the opening. Four edges plus both diagonals fix the shape exactly; A7 is the corner radius (one typical value is fine).</figcaption>
+<figcaption>Measure this outline twice: the opening on the front, and the pocket on the back (inside the pocket wall). Four edges plus both diagonals fix the shape; A7 is the corner radius.</figcaption>
 </figure>
 <figure style="margin-top:24px">
 <svg viewBox="0 0 640 260" role="img" aria-label="Light tube positions in opening A, each measured as X along the top edge from P1 and Y down from the top edge">
@@ -186,7 +187,9 @@ li{margin-bottom:4px}
 </figure>
 </div>
 <div>
-<h3>Outline and depth</h3>
+<h3>Outline</h3>
+<table><thead><tr><th></th><th></th><th>Front opening</th><th>Back pocket</th></tr></thead><tbody id="tAO"></tbody></table>
+<h3>Depth and old parts</h3>
 <table><tbody id="tA"></tbody></table>
 <h3>Light tubes</h3>
 <p class="mut" style="font-size:14px">Colour: switch the ignition on and note what each light shows.</p>
@@ -271,13 +274,14 @@ li{margin-bottom:4px}
 
 <script>
 {
-const DEPTH = p => [[p+'-R','Lens face below cover face'],[p+'-T','Lens thickness'],[p+'-L','Back lip overhang'],[p+'-LT','Lip thickness']];
+const DEPTH = p => [[p+'-F','Front wall, face to ledge'],[p+'-W','Ledge width'],[p+'-P','Pocket depth, ledge to wall top'],[p+'-T','Old lens thickness']];
 const HOLD = ['Not sure','Glued from behind','Double-sided tape','Clips or tabs','Melted plastic posts','Press fit'];
 const COL = ['Not sure','Green','Amber','Blue','Red','White'];
 const ICONS = ['Check engine','Turn signal','Fuel','High beam','Neutral','Coolant temp'];
-const A = [['A1','Top edge, P1 → P2'],['A2','Right edge, P2 → P3'],['A3','Bottom edge, P3 → P4'],['A4','Left edge, P4 → P1'],['A5','Diagonal P1 → P3'],['A6','Diagonal P2 → P4'],['A7','Corner radius'],['A-Ø','Light tube end diameter'],...DEPTH('A'),['A-hold','How the lens is held',HOLD]];
-const B = [['B1','Diameter'],...DEPTH('B'),['B-hold','How the disc is held',HOLD],['B-fin','Finish',['Not sure','Chrome-look disc','White print on black','Plain black, add emblem later']]];
-const C = [['C1','Top edge, tip → wide end'],['C2','Wide end'],['C3','Bottom edge, wide end → tip'],['C4','Corner radius'],['C-X','Tube centre from tip'],['C-Y','Tube centre up from bottom edge'],['C-Ø','Light tube end diameter'],...DEPTH('C'),['C-hold','How the lens is held',HOLD],['C-col','Key light colour',COL]];
+const AO = [['A1','Top edge, P1 → P2'],['A2','Right edge, P2 → P3'],['A3','Bottom edge, P3 → P4'],['A4','Left edge, P4 → P1'],['A5','Diagonal P1 → P3'],['A6','Diagonal P2 → P4'],['A7','Corner radius']];
+const A = [...DEPTH('A'),['A-G','Old grid height, if it survived'],['A-Ø','Light tube end diameter']];
+const B = [['B1','Diameter'],['B-D','Recess depth'],['B-type','Recess type',['Not sure','Blind pocket, closed at the back','Through hole']],['B-fin','Finish',['Not sure','Chrome-look disc','White print on black','Plain black, add emblem later']]];
+const C = [['C1','Top edge, tip → wide end'],['C2','Wide end'],['C3','Bottom edge, wide end → tip'],['C4','Corner radius'],['C-X','Tube centre from tip'],['C-Y','Tube centre up from bottom edge'],['C-Ø','Light tube end diameter'],['C-type','How it is built',['Not sure','Like A: opening plus back pocket','Lens glued in from the front','Molded slot, no lens']],...DEPTH('C'),['C-col','Key light colour',COL]];
 const G = [['G-dead','Dead-front (icons hidden until lit)',['Yes, like the OEM','No, icons always visible','Not sure']]];
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -289,6 +293,7 @@ const rows = list => list.map(([id,label,opts]) => opts
   : `<tr><td class="c">${esc(id.split('-').pop())}</td><td><label for="f-${id}">${esc(label)}</label></td><td class="v">${field(id,label)}</td></tr>`).join('');
 
 document.getElementById('tA').innerHTML = rows(A);
+document.getElementById('tAO').innerHTML = AO.map(([id,label]) => `<tr><td class="c">${id}</td><td>${esc(label)}</td><td class="v"><input id="f-${id}f" data-out="${id} ${esc(label)}, front (mm)" inputmode="decimal" placeholder="mm" aria-label="${id} front"></td><td class="v"><input id="f-${id}b" data-out="${id} ${esc(label)}, back pocket (mm)" inputmode="decimal" placeholder="mm" aria-label="${id} back pocket"></td></tr>`).join('');
 document.getElementById('tB').innerHTML = rows(B);
 document.getElementById('tC').innerHTML = rows(C);
 document.getElementById('tG').innerHTML = rows(G);

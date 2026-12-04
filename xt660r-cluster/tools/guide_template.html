@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XT660R cover rebuild guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: workshop picture instructions, one drawing per step, a line of words at most.
+   IDEA: an assembly-instruction sheet, the kind that comes in a flat-pack box.
+   PICTURE: exploded view of what gets made, then a grid of numbered step drawings with yellow measurement tags.
+   COLOUR and TYPE: white, black, concrete grey for plastic, safety yellow for anything to measure; Hanken Grotesk.
+   LAYOUT: what gets made, step cards in a grid, photo checklist and number table at the end with a Copy button. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#efefea);--mut:light-dark(#5c5c58,#a6a6a0);--con:light-dark(#d8d8d4,#3a3a37);--con2:light-dark(#c4c4bf,#4a4a46);--lens:light-dark(#fff6a3,#4d4718);--clr:light-dark(#d9eef5,#24434d);--y:#ffe600;--line:light-dark(#c9c9c4,#45453f);--card:light-dark(#f4f4f1,#222220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:600;margin:0 0 12px;text-wrap:balance}
+h2{font-size:28px;line-height:1.1;font-weight:600;margin:0 0 12px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:17px}.mut{color:var(--mut)}
+svg{display:block;width:100%;height:auto;color:var(--ink)}
+.cov{fill:var(--con);stroke:currentColor;stroke-width:2}
+.cov2{fill:var(--con2);stroke:currentColor;stroke-width:2}
+.th{fill:none;stroke:currentColor;stroke-width:1.5}
+.pk{fill:var(--bg);stroke:currentColor;stroke-width:1.5;stroke-dasharray:5 4}
+.rib{stroke:currentColor;stroke-width:2}
+.lz{fill:var(--y);stroke:#141414;stroke-width:2}
+.ln{fill:var(--y);stroke:#141414;stroke-width:1.5}
+.clr{fill:var(--clr);stroke:currentColor;stroke-width:1.5}
+.dim{stroke:currentColor;stroke-width:1.2;fill:none}
+.ext{stroke:currentColor;stroke-width:.8;stroke-dasharray:3 3;fill:none}
+.dsh{stroke:currentColor;stroke-width:1.2;stroke-dasharray:6 5;fill:none}
+.tl{stroke:currentColor;stroke-width:2}
+.rul{fill:var(--y);stroke:#141414;stroke-width:1}
+.bar{fill:var(--mut)}
+.cal{fill:var(--mut);stroke:currentColor;stroke-width:1}
+.scr{fill:var(--clr);stroke:currentColor;stroke-width:1}
+.rod{stroke:currentColor;stroke-width:3}
+.ph{fill:var(--ink)}.phl{fill:var(--bg)}
+.hole{fill:var(--bg);stroke:currentColor;stroke-width:1;stroke-dasharray:3 2}
+.scrw{fill:var(--mut);stroke:currentColor;stroke-width:1}
+.rub{fill:#3b3b3b;stroke:currentColor;stroke-width:1.5}
+.yd{fill:var(--y);stroke:#141414;stroke-width:1.5}
+.dn{font-size:11px;font-weight:700;fill:#141414}
+.sm{font-size:12px;fill:currentColor}
+.lb{font-size:16px;font-weight:600;fill:currentColor}
+.tg rect{fill:var(--y);stroke:#141414;stroke-width:1}
+.tg text{font-size:12px;font-weight:700;fill:#141414}
+.ctr{text-anchor:middle;dominant-baseline:central}
+.sec{border-top:2px solid var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px}
+.card{background:var(--card);padding:18px 18px 8px;border-radius:6px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font-size:18px;line-height:1.25;display:flex;gap:10px;align-items:center}
+.n{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:15px}
+.card p{font-size:15px;margin:0 0 10px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:start}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:clamp(20px,3vw,48px);align-items:center}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+ul.chk{list-style:none;padding:0;margin:0}
+ul.chk li{border-bottom:1px solid var(--line)}
+ul.chk label{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:#141414;flex:none}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.c{font-weight:700;white-space:nowrap;width:3.4em}
+td.v{width:8em}
+input[type=text],select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--mut);border-radius:4px;padding:8px 10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.hgrid label{display:flex;align-items:center;gap:8px;font-weight:700}
+.hgrid .yb{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--y);color:#141414;border:1.5px solid #141414;font-size:13px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 20px;border:2px solid var(--ink);background:var(--y);color:#141414;border-radius:4px;cursor:pointer}
+textarea{min-height:240px;font-size:14px;line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}
+h3.t{font-size:17px;margin:22px 0 8px}
+</style>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap hero">
+<div>
+<h1>Cover rebuild: what to photograph and measure</h1>
+<p class="lead">Follow the pictures in order. Yellow tags are the numbers I need; the table at the bottom has a box for each, with the same tag.</p>
+<p class="mut">You don't need to measure the acrylic pieces. I design their pockets into the new cover and draw the pieces to fit.</p>
+</div>
+<figure style="margin:0">%%HDR%%</figure>
+</div>
+</header>
+
+<section class="band sec">
+<div class="wrap">
+<div class="grid">
+%%CARDS%%
+</div>
+</div>
+</section>
+
+<section class="band sec">
+<div class="wrap split">
+<div>
+<h2>Photos to send</h2>
+<ul class="chk" id="chk"></ul>
+<h3 class="t">Sticker readings (step 6)</h3>
+<p class="mut" style="font-size:14px">Raw caliper readings, bar down to sticker. Leave blanks for numbers you didn't use.</p>
+<div style="margin-bottom:10px;max-width:260px"><label for="f-T0" style="font-weight:700">Bar down to bare table</label><input type="text" id="f-T0" data-out="T0 Bar to table (mm)" inputmode="decimal" placeholder="mm"></div>
+<div class="hgrid" id="hg"></div>
+</div>
+<div>
+<h2>Numbers</h2>
+<table><tbody id="tm"></tbody></table>
+<h3 class="t">Anything odd</h3>
+<textarea id="f-notes" data-out="Notes" style="min-height:100px;font-family:inherit;font-size:16px" placeholder="Rim has a rubber seal, one post is longer…"></textarea>
+<div class="row"><button id="copy" type="button">Copy everything</button><span id="msg" class="mut" role="status"></span></div>
+<textarea id="out" readonly aria-label="Collected measurements"></textarea>
+</div>
+</div>
+</section>
+
+<script>
+{
+const PHOTOS = ['Front scan with stickers (step 2)','Back scan (step 3)','Side photo 1','Side photo 2','Side photo 3','Side photo 4','Bottom half from above (step 12)','Bottom half rim close-up','Broken OEM pieces (step 13)'];
+const RIM = ['Not sure','Tongue','Groove','Flat'];
+const M = [['W1','Top skin thickness'],['W2','Side wall thickness'],['R','Rim type',RIM],['R1','Rim width'],['R2','Rim height or depth'],['R3','Rim inset from outside'],['S1','Post outer Ø'],['S2','Post hole Ø'],['S3','Post end to rim'],['S4','Screw length'],['S5','Screw thread Ø'],['B1','Button flange Ø'],['B2','Button flange thickness'],['B3','Button total height'],['B4','Button top Ø'],['L1','LCD opening width'],['L2','LCD opening height'],['L3','LCD bevel depth'],['L4','LCD lens thickness']];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('chk').innerHTML = PHOTOS.map((p,i) => `<li><label><input type="checkbox" id="f-P${i}" data-out="Photo: ${esc(p)}"> ${esc(p)}</label></li>`).join('');
+document.getElementById('hg').innerHTML = Array.from({length:20},(_,i) => `<label><span class="yb">${i+1}</span><input type="text" id="f-H${i+1}" data-out="Sticker ${i+1} reading (mm)" inputmode="decimal" placeholder="mm" aria-label="Sticker ${i+1}"></label>`).join('');
+document.getElementById('tm').innerHTML = M.map(([k,l,o]) => o
+  ? `<tr><td class="c">${k}</td><td><label for="f-${k}">${esc(l)}</label></td><td class="v"><select id="f-${k}" data-out="${k} ${esc(l)}">${o.map(x=>`<option>${esc(x)}</option>`).join('')}</select></td></tr>`
+  : `<tr><td class="c">${k}</td><td><label for="f-${k}">${esc(l)}</label></td><td class="v"><input type="text" id="f-${k}" data-out="${k} ${esc(l)} (mm)" inputmode="decimal" placeholder="mm"></td></tr>`).join('');
+
+const KEY = 'xt660r-rebuild';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+const els = [...document.querySelectorAll('[data-out]')];
+for (const el of els) if (saved[el.id] != null) { if (el.type === 'checkbox') el.checked = !!saved[el.id]; else el.value = saved[el.id]; }
+const out = document.getElementById('out');
+const val = el => el.type === 'checkbox' ? (el.checked ? 'done' : 'not yet') : (el.value.trim() || '—');
+const build = () => { out.value = ['XT660R cover rebuild measurements (mm)', ...els.map(el => `${el.dataset.out}: ${val(el)}`)].join('\n'); };
+const save = () => {
+  const o = {};
+  for (const el of els) o[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+  try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+  build();
+};
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.out) save(); });
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.out) save(); });
+build();
+const msg = document.getElementById('msg');
+document.getElementById('copy').addEventListener('click', async () => {
+  build();
+  try { await navigator.clipboard.writeText(out.value); msg.textContent = 'Copied.'; }
+  catch (e) { out.focus(); out.select(); msg.textContent = 'Selected — press Ctrl/Cmd+C to copy.'; }
+});
+}
+</script>
+</body>
+</html>

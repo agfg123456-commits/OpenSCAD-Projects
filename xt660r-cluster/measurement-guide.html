@@ -3,221 +3,205 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>XT660R lens measurements</title>
+<title>XT660R cover rebuild guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: workshop drawing sheet, exact and calm, nothing decorative.
-   IDEA: an engineering print with balloon callouts you fill in at the bench.
-   PICTURE: plan view of the cluster face with the three acrylic parts in safety yellow, then dimensioned details.
-   COLOUR and TYPE: white, black, concrete planes for the cover plastic, yellow only for the parts being made; Hanken Grotesk.
-   LAYOUT: overview first, shared cross-section, then A/B/C each with drawing left and fields right, copy-out box last. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#efefea);--mut:light-dark(#5c5c58,#a6a6a0);--con:light-dark(#d8d8d4,#3a3a37);--lens:light-dark(#fff6a3,#4d4718);--y:#ffe600;--line:light-dark(#c9c9c4,#45453f)}
+/* VOICE: workshop picture instructions, one drawing per step, a line of words at most.
+   IDEA: an assembly-instruction sheet, the kind that comes in a flat-pack box.
+   PICTURE: exploded view of what gets made, then a grid of numbered step drawings with yellow measurement tags.
+   COLOUR and TYPE: white, black, concrete grey for plastic, safety yellow for anything to measure; Hanken Grotesk.
+   LAYOUT: what gets made, step cards in a grid, photo checklist and number table at the end with a Copy button. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#efefea);--mut:light-dark(#5c5c58,#a6a6a0);--con:light-dark(#d8d8d4,#3a3a37);--con2:light-dark(#c4c4bf,#4a4a46);--lens:light-dark(#fff6a3,#4d4718);--clr:light-dark(#d9eef5,#24434d);--y:#ffe600;--line:light-dark(#c9c9c4,#45453f);--card:light-dark(#f4f4f1,#222220)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:600;margin:0 0 12px;text-wrap:balance}
-h2{font-size:28px;line-height:1.1;font-weight:600;margin:0 0 8px;text-wrap:balance}
-h3{font-size:17px;margin:20px 0 6px;font-weight:600}
+h2{font-size:28px;line-height:1.1;font-weight:600;margin:0 0 12px}
 p{margin:0 0 12px;max-width:70ch}
-.mut{color:var(--mut)}
-.lead{font-size:17px}
+.lead{font-size:17px}.mut{color:var(--mut)}
 svg{display:block;width:100%;height:auto;color:var(--ink)}
-figure{margin:0}
-figcaption{font-size:14px;color:var(--mut);margin-top:8px;max-width:70ch}
 .cov{fill:var(--con);stroke:currentColor;stroke-width:2}
-.lz{fill:var(--y);stroke:#141414;stroke-width:2}
-.ln{fill:var(--lens);stroke:currentColor;stroke-width:2.5}
+.cov2{fill:var(--con2);stroke:currentColor;stroke-width:2}
 .th{fill:none;stroke:currentColor;stroke-width:1.5}
+.pk{fill:var(--bg);stroke:currentColor;stroke-width:1.5;stroke-dasharray:5 4}
+.rib{stroke:currentColor;stroke-width:2}
+.lz{fill:var(--y);stroke:#141414;stroke-width:2}
+.ln{fill:var(--y);stroke:#141414;stroke-width:1.5}
+.clr{fill:var(--clr);stroke:currentColor;stroke-width:1.5}
 .dim{stroke:currentColor;stroke-width:1.2;fill:none}
 .ext{stroke:currentColor;stroke-width:.8;stroke-dasharray:3 3;fill:none}
 .dsh{stroke:currentColor;stroke-width:1.2;stroke-dasharray:6 5;fill:none}
-.big{font-size:30px;font-weight:700;fill:#141414}
+.tl{stroke:currentColor;stroke-width:2}
+.rul{fill:var(--y);stroke:#141414;stroke-width:1}
+.bar{fill:var(--mut)}
+.cal{fill:var(--mut);stroke:currentColor;stroke-width:1}
+.scr{fill:var(--clr);stroke:currentColor;stroke-width:1}
+.rod{stroke:currentColor;stroke-width:3}
+.ph{fill:var(--ink)}.phl{fill:var(--bg)}
+.hole{fill:var(--bg);stroke:currentColor;stroke-width:1;stroke-dasharray:3 2}
+.scrw{fill:var(--mut);stroke:currentColor;stroke-width:1}
+.rub{fill:#3b3b3b;stroke:currentColor;stroke-width:1.5}
+.yd{fill:var(--y);stroke:#141414;stroke-width:1.5}
+.dn{font-size:11px;font-weight:700;fill:#141414}
 .sm{font-size:12px;fill:currentColor}
+.lb{font-size:16px;font-weight:600;fill:currentColor}
 .tg rect{fill:var(--y);stroke:#141414;stroke-width:1}
 .tg text{font-size:12px;font-weight:700;fill:#141414}
-.dot{fill:var(--ink)}
 .ctr{text-anchor:middle;dominant-baseline:central}
-.split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:start}
-@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
 .sec{border-top:2px solid var(--ink)}
-.key{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:16px;font-size:15px}
-.key b{display:inline-block;background:var(--y);color:#141414;min-width:26px;text-align:center;border:1px solid #141414;margin-right:6px}
-.note{background:var(--con);padding:16px 20px;max-width:none}
-.note p{margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px}
+.card{background:var(--card);padding:18px 18px 8px;border-radius:6px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font-size:18px;line-height:1.25;display:flex;gap:10px;align-items:center}
+.n{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:15px}
+.card p{font-size:15px;margin:0 0 10px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:start}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:clamp(20px,3vw,48px);align-items:center}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+ul.chk{list-style:none;padding:0;margin:0}
+ul.chk li{border-bottom:1px solid var(--line)}
+ul.chk label{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:#141414;flex:none}
 table{border-collapse:collapse;width:100%;font-size:15px}
-td,th{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:middle}
+td,th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:middle}
 th{font-size:13px;color:var(--mut);font-weight:600}
-td.c{font-weight:700;white-space:nowrap;width:3.2em}
-input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--mut);border-radius:4px;padding:8px 10px;min-height:44px;width:100%}
+td.c{font-weight:700;white-space:nowrap;width:3.4em}
+td.v{width:8em}
+input[type=text],select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--mut);border-radius:4px;padding:8px 10px;min-height:44px;width:100%}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offset:1px}
-td.v{width:8.5em}
-.tubes td.v{width:5.5em}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.hgrid label{display:flex;align-items:center;gap:8px;font-weight:700}
+.hgrid .yb{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--y);color:#141414;border:1.5px solid #141414;font-size:13px}
 button{font:inherit;font-weight:600;min-height:44px;padding:0 20px;border:2px solid var(--ink);background:var(--y);color:#141414;border-radius:4px;cursor:pointer}
-textarea{min-height:260px;font-size:14px;line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace}
+textarea{min-height:240px;font-size:14px;line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}
-ul{margin:0 0 12px;padding-left:20px;max-width:70ch}
-li{margin-bottom:4px}
-.scroll{overflow-x:auto}
-@media(max-width:600px){table{font-size:13px}td.v{width:6.5em}}
+h3.t{font-size:17px;margin:22px 0 8px}
 </style>
 </head>
 <body>
 
 <header class="band">
-<div class="wrap">
-<h1>Measure these three pieces, then copy the numbers back to me</h1>
-<p class="lead">Three acrylic pieces plus a printed 6-cell grid behind the indicator lens. The light tubes already line up with this face, so I just need the window outlines, the depths, and where each tube end sits. Work in millimetres, to 0.1 mm.</p>
-<figure>
-<svg viewBox="0 0 900 430" role="img" aria-label="Plan view of the cluster face showing the three acrylic parts: A the indicator lens on the left, B the round logo disc, C the triangular key window">
-<path class="cov" d="M30,150 L250,95 L330,60 L600,30 L850,50 Q880,55 880,90 L870,360 Q865,400 825,405 L560,410 Q520,410 505,380 L430,260 L300,255 L60,280 Q30,282 30,250 Z"/>
-<polygon class="lz" points="60,180 300,128 318,205 70,240"/>
-<text class="big ctr" x="190" y="188">A</text>
-<ellipse class="th" cx="390" cy="135" rx="28" ry="17"/><text class="sm ctr" x="390" y="135">MODE</text>
-<ellipse class="th" cx="395" cy="200" rx="28" ry="17"/><text class="sm ctr" x="395" y="200">CLR</text>
-<circle class="lz" cx="520" cy="108" r="38"/>
-<text class="big ctr" x="520" y="108">B</text>
-<polygon class="lz" points="585,122 735,82 748,138"/>
-<text class="big ctr" x="708" y="115">C</text>
-<rect class="th" x="560" y="178" width="270" height="190" rx="4"/>
-<text class="sm ctr" x="695" y="273">LCD stays as it is</text>
-</svg>
-<figcaption>The face from the Chinese cluster, drawn roughly to the OEM layout. Yellow marks the three acrylic parts to make; everything grey stays.</figcaption>
-</figure>
-<div class="key">
-<span><b>A</b>Indicator lens (6 icons)</span>
-<span><b>B</b>Logo disc</span>
-<span><b>C</b>Key window</span>
+<div class="wrap hero">
+<div>
+<h1>Cover rebuild: what to photograph and measure</h1>
+<p class="lead">Follow the pictures in order. Yellow tags are the numbers I need; the table at the bottom has a box for each, with the same tag.</p>
+<p class="mut">You don't need to measure the acrylic pieces. I design their pockets into the new cover and draw the pieces to fit.</p>
 </div>
+<figure style="margin:0"><svg viewBox="0 0 900 420" role="img" aria-label="What gets made: a printed cover with the light divider built in, plus four acrylic pieces A six-icon lens, B logo, C key and D clear LCD window">
+<g transform="translate(80,40) scale(1.5)"><path class="cov" d="M20,95 L120,62 L165,40 L300,22 L370,32 Q385,36 384,52 L378,200 Q375,222 352,224 L250,228 Q232,228 225,212 L190,150 L130,148 L35,160 Q20,161 20,145 Z"/>
+<polygon class="pk" points="35,108 125,85 132,122 40,138"/>
+<ellipse class="th" cx="172" cy="82" rx="13" ry="8"/><ellipse class="th" cx="175" cy="118" rx="13" ry="8"/>
+<circle class="pk" cx="240" cy="62" r="16"/><polygon class="pk" points="268,76 330,56 336,82"/>
+<rect class="pk" x="255" y="100" width="110" height="105" rx="3"/></g>
+<line class="rib" x1="157" y1="195.7" x2="157" y2="244"/><line class="rib" x1="180" y1="189.9" x2="180" y2="240"/><line class="rib" x1="203" y1="184" x2="203" y2="236"/><line class="rib" x1="226" y1="178.1" x2="226" y2="232"/><line class="rib" x1="249" y1="172.2" x2="249" y2="228"/>
+<g class="tg"><rect x="189.0" y="160" width="22" height="18"/><text class="ctr" x="200" y="169">A</text></g><g class="tg"><rect x="429.0" y="124" width="22" height="18"/><text class="ctr" x="440" y="133">B</text></g><g class="tg"><rect x="537.0" y="139" width="22" height="18"/><text class="ctr" x="548" y="148">C</text></g><g class="tg"><rect x="534.0" y="259" width="22" height="18"/><text class="ctr" x="545" y="268">D</text></g>
+<polygon class="lz" points="700,82 770,66 775,100 703,110"/><g class="tg"><rect x="679.0" y="53" width="22" height="18"/><text class="ctr" x="690" y="62">A</text></g><text class="lb" x="795" y="92">6-icon lens</text>
+<circle class="lz" cx="738" cy="165" r="24"/><g class="tg"><rect x="694.0" y="133" width="22" height="18"/><text class="ctr" x="705" y="142">B</text></g><text class="lb" x="795" y="170">Logo</text>
+<polygon class="lz" points="705,240 770,218 776,250"/><g class="tg"><rect x="684.0" y="213" width="22" height="18"/><text class="ctr" x="695" y="222">C</text></g><text class="lb" x="795" y="240">Key</text>
+<rect class="clr" x="705" y="290" width="70" height="56" rx="3"/><g class="tg"><rect x="684.0" y="275" width="22" height="18"/><text class="ctr" x="695" y="284">D</text></g><text class="lb" x="795" y="315">LCD window</text><text class="sm" x="795" y="335">clear</text>
+<text class="lb" x="110" y="405">Printed cover, light divider built in</text></svg></figure>
 </div>
 </header>
 
-<section class="band" style="padding-top:0">
-<div class="wrap note">
-<p><strong>Faster alternative:</strong> scan the cover at 600 dpi on a flatbed, once face down (front opening) and once face up (back pocket), plus the broken OEM pieces. No scanner? Press paper over the back pocket and rub a pencil along the edge for a true-size outline, then photograph it flat beside a ruler. With scans I only need F, P and T.</p>
-</div>
-</section>
-
 <section class="band sec">
-<div class="wrap split">
-<figure>
-<svg viewBox="0 0 640 240" role="img" aria-label="Cross-section of window A: a flat lens drops into the back pocket against the ledge, held by a new printed grid. Dimensions F front wall, W ledge width, P pocket depth, T lens thickness">
-<polygon class="cov" points="20,50 170,50 170,80 130,80 130,140 110,140 110,80 20,80"/>
-<polygon class="cov" points="470,50 620,50 620,80 530,80 530,140 510,140 510,80 470,80"/>
-<rect class="ln" x="132" y="80" width="376" height="16"/>
-<g fill="currentColor"><rect x="132" y="96" width="8" height="44"/><rect x="500" y="96" width="8" height="44"/><rect x="215" y="96" width="5" height="44"/><rect x="290" y="96" width="5" height="44"/><rect x="365" y="96" width="5" height="44"/><rect x="430" y="96" width="5" height="44"/></g>
-<text class="sm" x="22" y="40">Cover face (front)</text>
-<text class="sm" x="22" y="158">Back of cover</text>
-<text class="sm ctr" x="320" y="38">Visible opening</text>
-<line class="dim" x1="185" y1="50" x2="185" y2="80"/>
-<g class="tg"><rect x="192" y="56" width="26" height="18"/><text class="ctr" x="205" y="65">F</text></g>
-<line class="ext" x1="470" y1="50" x2="470" y2="22"/><line class="ext" x1="510" y1="80" x2="510" y2="22"/>
-<line class="dim" x1="470" y1="28" x2="510" y2="28"/>
-<g class="tg"><rect x="516" y="19" width="26" height="18"/><text class="ctr" x="529" y="28">W</text></g>
-<line class="ext" x1="530" y1="140" x2="566" y2="140"/>
-<line class="dim" x1="560" y1="80" x2="560" y2="140"/>
-<g class="tg"><rect x="568" y="101" width="26" height="18"/><text class="ctr" x="581" y="110">P</text></g>
-<line class="dim" x1="460" y1="90" x2="460" y2="160"/>
-<g class="tg"><rect x="447" y="160" width="26" height="18"/><text class="ctr" x="460" y="169">T</text></g>
-<line class="dim" x1="150" y1="198" x2="215" y2="128"/>
-<text class="sm" x="22" y="212">New printed 6-cell grid</text>
-<rect class="dsh" x="320" y="160" width="26" height="58"/>
-<text class="sm" x="356" y="200">OEM light tube (no change)</text>
-</svg>
-<figcaption>Window A as it is now: the front opening is smaller than the pocket behind it, leaving a ledge all round. The new lens is a flat sheet cut to the pocket outline; the printed grid holds it against the ledge.</figcaption>
-</figure>
-<div>
-<h2>How the lens sits</h2>
-<p>Lay a caliper across the back of the cover for these. The lens and grid are made to fit them.</p>
-<ul>
-<li><strong>F</strong>: front wall, from the cover face to the ledge the lens rests on. Depth rod down through the opening.</li>
-<li><strong>W</strong>: ledge width, how far the pocket reaches past the opening. A check value; the two outlines give it too.</li>
-<li><strong>P</strong>: pocket depth, from the ledge up to the top of the pocket wall.</li>
-<li><strong>T</strong>: thickness of the old lens, if it survived.</li>
-</ul>
-<p class="mut">Clean the old glue off the ledge first (isopropyl alcohol and a plastic scraper, never acetone) or every depth will read high.</p>
-</div>
-</section>
-
-<section class="band sec">
-<div class="wrap split">
-<div>
-<h2>A · Indicator lens</h2>
-<figure>
-<svg viewBox="0 0 640 290" role="img" aria-label="Opening A with corners P1 to P4, edges A1 to A4, diagonals A5 and A6, corner radius A7">
-<polygon class="ln" points="80,70 500,70 540,240 90,170"/>
-<line class="dsh" x1="80" y1="70" x2="540" y2="240"/>
-<line class="dsh" x1="500" y1="70" x2="90" y2="170"/>
-<text class="sm" x="52" y="62">P1</text><text class="sm" x="506" y="60">P2</text>
-<text class="sm" x="548" y="256">P3</text><text class="sm" x="62" y="188">P4</text>
-<g class="tg"><rect x="273" y="40" width="34" height="18"/><text class="ctr" x="290" y="49">A1</text></g>
-<g class="tg"><rect x="546" y="138" width="34" height="18"/><text class="ctr" x="563" y="147">A2</text></g>
-<g class="tg"><rect x="300" y="212" width="34" height="18"/><text class="ctr" x="317" y="221">A3</text></g>
-<g class="tg"><rect x="30" y="111" width="34" height="18"/><text class="ctr" x="47" y="120">A4</text></g>
-<g class="tg"><rect x="178" y="103" width="34" height="18"/><text class="ctr" x="195" y="112">A5</text></g>
-<g class="tg"><rect x="380" y="86" width="34" height="18"/><text class="ctr" x="397" y="95">A6</text></g>
-<path class="dim" d="M486,70 Q500,70 503,82"/>
-<line class="dim" x1="500" y1="76" x2="560" y2="30"/>
-<g class="tg"><rect x="560" y="20" width="34" height="18"/><text class="ctr" x="577" y="29">A7</text></g>
-</svg>
-<figcaption>Measure this outline twice: the opening on the front, and the pocket on the back (inside the pocket wall). Four edges plus both diagonals fix the shape; A7 is the corner radius.</figcaption>
-</figure>
-<figure style="margin-top:24px">
-<svg viewBox="0 0 640 260" role="img" aria-label="Light tube positions in opening A, each measured as X along the top edge from P1 and Y down from the top edge">
-<polygon class="ln" points="80,70 500,70 540,240 90,170"/>
-<line class="ext" x1="80" y1="70" x2="80" y2="30"/>
-<line class="ext" x1="270" y1="150" x2="270" y2="30"/>
-<line class="dim" x1="80" y1="40" x2="270" y2="40"/>
-<g class="tg"><rect x="162" y="31" width="26" height="18"/><text class="ctr" x="175" y="40">X</text></g>
-<line class="ext" x1="270" y1="150" x2="296" y2="150"/>
-<line class="dim" x1="290" y1="70" x2="290" y2="150"/>
-<g class="tg"><rect x="296" y="101" width="26" height="18"/><text class="ctr" x="309" y="110">Y</text></g>
-<g>
-<circle class="dot" cx="150" cy="150" r="7"/><text class="sm ctr" x="150" y="170">1</text>
-<circle class="dot" cx="210" cy="150" r="7"/><text class="sm ctr" x="210" y="170">2</text>
-<circle class="dot" cx="270" cy="150" r="7"/><text class="sm ctr" x="270" y="170">3</text>
-<circle class="dot" cx="350" cy="150" r="7"/><text class="sm ctr" x="350" y="170">4</text>
-<circle class="dot" cx="420" cy="150" r="7"/><text class="sm ctr" x="420" y="170">5</text>
-<circle class="dot" cx="450" cy="100" r="7"/><text class="sm ctr" x="470" y="100">6</text>
-</g>
-</svg>
-<figcaption>With the lens out and the cover on the OEM housing, look through the window at each tube end. X runs along the top edge from P1; Y runs straight down from the top edge. Dot positions here are only placeholders.</figcaption>
-</figure>
-</div>
-<div>
-<h3>Outline</h3>
-<table><thead><tr><th></th><th></th><th>Front opening</th><th>Back pocket</th></tr></thead><tbody id="tAO"></tbody></table>
-<h3>Depth and old parts</h3>
-<table><tbody id="tA"></tbody></table>
-<h3>Light tubes</h3>
-<p class="mut" style="font-size:14px">Colour: switch the ignition on and note what each light shows.</p>
-<div class="scroll"><table class="tubes"><thead><tr><th>#</th><th>Icon</th><th>X</th><th>Y</th><th>Colour</th></tr></thead><tbody id="tT"></tbody></table></div>
-</div>
-</div>
-</section>
-
-<section class="band sec">
-<div class="wrap split">
-<div>
-<h2>B · Logo disc</h2>
-<figure>
-<svg viewBox="0 0 640 260" role="img" aria-label="Round logo recess B with diameter B1">
-<circle class="ln" cx="320" cy="130" r="95"/>
-<line class="ext" x1="225" y1="130" x2="225" y2="250"/>
-<line class="ext" x1="415" y1="130" x2="415" y2="250"/>
-<line class="dim" x1="225" y1="240" x2="415" y2="240"/>
-<g class="tg"><rect x="303" y="231" width="34" height="18"/><text class="ctr" x="320" y="240">B1</text></g>
-<line class="dsh" x1="320" y1="50" x2="320" y2="210"/>
-<line class="dsh" x1="240" y1="130" x2="400" y2="130"/>
-</svg>
-<figcaption>No light behind this one, so only the size and depth matter. If the recess is not a true circle, or has a flat or notch, note it.</figcaption>
-</figure>
-</div>
-<div>
-<h3>Size, depth and finish</h3>
-<table><tbody id="tB"></tbody></table>
+<div class="wrap">
+<div class="grid">
+<article class="card"><h3><span class="n">1</span>Stickers on every corner</h3><svg viewBox="0 0 400 250" role="img" aria-label="Cover seen from the front with 16 numbered stickers on the corners where the surface bends">
+<path class="cov" d="M20,95 L120,62 L165,40 L300,22 L370,32 Q385,36 384,52 L378,200 Q375,222 352,224 L250,228 Q232,228 225,212 L190,150 L130,148 L35,160 Q20,161 20,145 Z"/><polygon class="th" points="35,108 125,85 132,122 40,138"/>
+<ellipse class="th" cx="172" cy="82" rx="13" ry="8"/><ellipse class="th" cx="175" cy="118" rx="13" ry="8"/>
+<circle class="th" cx="240" cy="62" r="16"/><polygon class="th" points="268,76 330,56 336,82"/>
+<rect class="th" x="255" y="100" width="110" height="105" rx="3"/><circle cx="30" cy="100" r="10" class="yd"/><text class="dn ctr" x="30" y="100">1</text><circle cx="118" cy="70" r="10" class="yd"/><text class="dn ctr" x="118" y="70">2</text><circle cx="165" cy="48" r="10" class="yd"/><text class="dn ctr" x="165" y="48">3</text><circle cx="298" cy="30" r="10" class="yd"/><text class="dn ctr" x="298" y="30">4</text><circle cx="366" cy="40" r="10" class="yd"/><text class="dn ctr" x="366" y="40">5</text><circle cx="372" cy="198" r="10" class="yd"/><text class="dn ctr" x="372" y="198">6</text><circle cx="350" cy="214" r="10" class="yd"/><text class="dn ctr" x="350" y="214">7</text><circle cx="252" cy="218" r="10" class="yd"/><text class="dn ctr" x="252" y="218">8</text><circle cx="226" cy="204" r="10" class="yd"/><text class="dn ctr" x="226" y="204">9</text><circle cx="192" cy="145" r="10" class="yd"/><text class="dn ctr" x="192" y="145">10</text><circle cx="130" cy="141" r="10" class="yd"/><text class="dn ctr" x="130" y="141">11</text><circle cx="30" cy="151" r="10" class="yd"/><text class="dn ctr" x="30" y="151">12</text><circle cx="150" cy="64" r="10" class="yd"/><text class="dn ctr" x="150" y="64">13</text><circle cx="205" cy="70" r="10" class="yd"/><text class="dn ctr" x="205" y="70">14</text><circle cx="248" cy="100" r="10" class="yd"/><text class="dn ctr" x="248" y="100">15</text><circle cx="305" cy="95" r="10" class="yd"/><text class="dn ctr" x="305" y="95">16</text></svg><p>Small numbered stickers (or marker dots) wherever the surface bends or meets an edge. Same numbers all the way through.</p></article>
+<article class="card"><h3><span class="n">2</span>Scan the front</h3><svg viewBox="0 0 400 285" role="img" aria-label="Face down on the glass, stickers on">
+<rect class="th" x="30" y="30" width="340" height="210" rx="12"/><rect class="cov" x="50" y="50" width="300" height="170"/>
+<rect x="60" y="52" width="280" height="14" class="rul"/><line x1="60" y1="54" x2="60" y2="64" class="dim"/><line x1="70" y1="54" x2="70" y2="60" class="dim"/><line x1="80" y1="54" x2="80" y2="60" class="dim"/><line x1="90" y1="54" x2="90" y2="60" class="dim"/><line x1="100" y1="54" x2="100" y2="60" class="dim"/><line x1="110" y1="54" x2="110" y2="64" class="dim"/><line x1="120" y1="54" x2="120" y2="60" class="dim"/><line x1="130" y1="54" x2="130" y2="60" class="dim"/><line x1="140" y1="54" x2="140" y2="60" class="dim"/><line x1="150" y1="54" x2="150" y2="60" class="dim"/><line x1="160" y1="54" x2="160" y2="64" class="dim"/><line x1="170" y1="54" x2="170" y2="60" class="dim"/><line x1="180" y1="54" x2="180" y2="60" class="dim"/><line x1="190" y1="54" x2="190" y2="60" class="dim"/><line x1="200" y1="54" x2="200" y2="60" class="dim"/><line x1="210" y1="54" x2="210" y2="64" class="dim"/><line x1="220" y1="54" x2="220" y2="60" class="dim"/><line x1="230" y1="54" x2="230" y2="60" class="dim"/><line x1="240" y1="54" x2="240" y2="60" class="dim"/><line x1="250" y1="54" x2="250" y2="60" class="dim"/><line x1="260" y1="54" x2="260" y2="64" class="dim"/><line x1="270" y1="54" x2="270" y2="60" class="dim"/><line x1="280" y1="54" x2="280" y2="60" class="dim"/><line x1="290" y1="54" x2="290" y2="60" class="dim"/><line x1="300" y1="54" x2="300" y2="60" class="dim"/><line x1="310" y1="54" x2="310" y2="64" class="dim"/><line x1="320" y1="54" x2="320" y2="60" class="dim"/><line x1="330" y1="54" x2="330" y2="60" class="dim"/><line x1="340" y1="54" x2="340" y2="60" class="dim"/>
+<g transform="translate(60,62) scale(.7)"><path class="cov2" d="M20,95 L120,62 L165,40 L300,22 L370,32 Q385,36 384,52 L378,200 Q375,222 352,224 L250,228 Q232,228 225,212 L190,150 L130,148 L35,160 Q20,161 20,145 Z"/><circle cx="370" cy="100" r="9" class="yd"/><circle cx="282" cy="70" r="9" class="yd"/><circle cx="235" cy="48" r="9" class="yd"/><circle cx="102" cy="30" r="9" class="yd"/><circle cx="34" cy="40" r="9" class="yd"/><circle cx="28" cy="198" r="9" class="yd"/><circle cx="50" cy="214" r="9" class="yd"/><circle cx="148" cy="218" r="9" class="yd"/><circle cx="174" cy="204" r="9" class="yd"/><circle cx="208" cy="145" r="9" class="yd"/><circle cx="270" cy="141" r="9" class="yd"/><circle cx="370" cy="151" r="9" class="yd"/><circle cx="250" cy="64" r="9" class="yd"/><circle cx="195" cy="70" r="9" class="yd"/><circle cx="152" cy="100" r="9" class="yd"/><circle cx="95" cy="95" r="9" class="yd"/></g>
+<text class="sm ctr" x="200" y="262">Face down on the glass, stickers on</text><g class="tg"><rect x="298.0" y="13" width="64" height="18"/><text class="ctr" x="330" y="22">600 dpi</text></g></svg><p>600 dpi, colour. Leave a ruler on the glass beside it. Lid can stay open.</p></article>
+<article class="card"><h3><span class="n">3</span>Scan the back</h3><svg viewBox="0 0 400 285" role="img" aria-label="Face up on the glass">
+<rect class="th" x="30" y="30" width="340" height="210" rx="12"/><rect class="cov" x="50" y="50" width="300" height="170"/>
+<rect x="60" y="52" width="280" height="14" class="rul"/><line x1="60" y1="54" x2="60" y2="64" class="dim"/><line x1="70" y1="54" x2="70" y2="60" class="dim"/><line x1="80" y1="54" x2="80" y2="60" class="dim"/><line x1="90" y1="54" x2="90" y2="60" class="dim"/><line x1="100" y1="54" x2="100" y2="60" class="dim"/><line x1="110" y1="54" x2="110" y2="64" class="dim"/><line x1="120" y1="54" x2="120" y2="60" class="dim"/><line x1="130" y1="54" x2="130" y2="60" class="dim"/><line x1="140" y1="54" x2="140" y2="60" class="dim"/><line x1="150" y1="54" x2="150" y2="60" class="dim"/><line x1="160" y1="54" x2="160" y2="64" class="dim"/><line x1="170" y1="54" x2="170" y2="60" class="dim"/><line x1="180" y1="54" x2="180" y2="60" class="dim"/><line x1="190" y1="54" x2="190" y2="60" class="dim"/><line x1="200" y1="54" x2="200" y2="60" class="dim"/><line x1="210" y1="54" x2="210" y2="64" class="dim"/><line x1="220" y1="54" x2="220" y2="60" class="dim"/><line x1="230" y1="54" x2="230" y2="60" class="dim"/><line x1="240" y1="54" x2="240" y2="60" class="dim"/><line x1="250" y1="54" x2="250" y2="60" class="dim"/><line x1="260" y1="54" x2="260" y2="64" class="dim"/><line x1="270" y1="54" x2="270" y2="60" class="dim"/><line x1="280" y1="54" x2="280" y2="60" class="dim"/><line x1="290" y1="54" x2="290" y2="60" class="dim"/><line x1="300" y1="54" x2="300" y2="60" class="dim"/><line x1="310" y1="54" x2="310" y2="64" class="dim"/><line x1="320" y1="54" x2="320" y2="60" class="dim"/><line x1="330" y1="54" x2="330" y2="60" class="dim"/><line x1="340" y1="54" x2="340" y2="60" class="dim"/>
+<g transform="translate(60,62) scale(.7)"><path class="cov2" d="M20,95 L120,62 L165,40 L300,22 L370,32 Q385,36 384,52 L378,200 Q375,222 352,224 L250,228 Q232,228 225,212 L190,150 L130,148 L35,160 Q20,161 20,145 Z"/><path class="dsh" d="M20,95 L120,62 L165,40 L300,22 L370,32 Q385,36 384,52 L378,200 Q375,222 352,224 L250,228 Q232,228 225,212 L190,150 L130,148 L35,160 Q20,161 20,145 Z" transform="translate(28,18) scale(.86)"/><circle cx="60" cy="110" r="7" class="th"/><circle cx="350" cy="60" r="7" class="th"/><circle cx="350" cy="200" r="7" class="th"/><circle cx="240" cy="205" r="7" class="th"/></g>
+<text class="sm ctr" x="200" y="262">Face up on the glass</text><g class="tg"><rect x="298.0" y="13" width="64" height="18"/><text class="ctr" x="330" y="22">600 dpi</text></g></svg><p>Same again, upside down. This one shows me the rim, screw posts and button seats.</p></article>
+<article class="card"><h3><span class="n">4</span>No scanner? Phone from above</h3><svg viewBox="0 0 400 250" role="img" aria-label="Phone held about one metre straight above the cover, ruler flat beside it">
+<line class="tl" x1="20" y1="225" x2="380" y2="225"/>
+<polygon class="cov" points="120,225 120,205 170,195 250,193 290,203 295,225"/>
+<rect x="305" y="219" width="70" height="6" class="rul"/>
+<g transform="translate(205,40) rotate(90)"><rect x="-10" y="-30" width="20" height="60" rx="4" class="ph"/></g>
+<line class="dsh" x1="205" y1="55" x2="205" y2="190"/>
+<g class="tg"><rect x="218.0" y="111" width="54" height="18"/><text class="ctr" x="245" y="120">≈ 1 m</text></g><g class="tg"><rect x="85.0" y="31" width="70" height="18"/><text class="ctr" x="120" y="40">zoom 2×</text></g>
+<text class="sm" x="305" y="245">ruler</text></svg><p>Straight down, far away and zoomed in so nothing looks stretched. Ruler flat on the table next to it.</p></article>
+<article class="card"><h3><span class="n">5</span>Four side photos</h3><svg viewBox="0 0 420 250" role="img" aria-label="Top view with four phone positions around the cover, and a side view showing the phone level with the cover and a ruler standing behind it">
+<g transform="translate(40,60) scale(.45)"><path class="cov" d="M20,95 L120,62 L165,40 L300,22 L370,32 Q385,36 384,52 L378,200 Q375,222 352,224 L250,228 Q232,228 225,212 L190,150 L130,148 L35,160 Q20,161 20,145 Z"/></g>
+<g transform="translate(127,20) rotate(180)"><rect x="-8" y="-13" width="16" height="26" rx="3" class="ph"/><circle cx="0" cy="-8" r="2.5" class="phl"/></g><g transform="translate(127,205) rotate(0)"><rect x="-8" y="-13" width="16" height="26" rx="3" class="ph"/><circle cx="0" cy="-8" r="2.5" class="phl"/></g><g transform="translate(15,113) rotate(90)"><rect x="-8" y="-13" width="16" height="26" rx="3" class="ph"/><circle cx="0" cy="-8" r="2.5" class="phl"/></g><g transform="translate(240,113) rotate(-90)"><rect x="-8" y="-13" width="16" height="26" rx="3" class="ph"/><circle cx="0" cy="-8" r="2.5" class="phl"/></g>
+<g class="tg"><rect x="140.0" y="11" width="20" height="18"/><text class="ctr" x="150" y="20">1</text></g><g class="tg"><rect x="140.0" y="196" width="20" height="18"/><text class="ctr" x="150" y="205">3</text></g><g class="tg"><rect x="5.0" y="76" width="20" height="18"/><text class="ctr" x="15" y="85">4</text></g><g class="tg"><rect x="230.0" y="76" width="20" height="18"/><text class="ctr" x="240" y="85">2</text></g>
+<line class="tl" x1="275" y1="200" x2="410" y2="200"/>
+<polygon class="cov" points="330,200 330,184 360,178 390,182 392,200"/>
+<rect x="398" y="120" width="8" height="80" class="rul"/>
+<g transform="translate(285,188) rotate(90)"><rect x="-8" y="-13" width="16" height="26" rx="3" class="ph"/><circle cx="0" cy="-8" r="2.5" class="phl"/></g><line class="dsh" x1="297" y1="188" x2="328" y2="188"/>
+<text class="sm" x="275" y="225">phone level with the part</text></svg><p>Around the cover, phone at table height, about 1 m back and zoomed in. Ruler standing up behind it.</p></article>
+<article class="card"><h3><span class="n">6</span>Height of each sticker</h3><svg viewBox="0 0 400 260" role="img" aria-label="A flat bar across two equal boxes over the cover; the caliper sits on the bar and its depth rod reaches down to a sticker">
+<line class="tl" x1="10" y1="230" x2="390" y2="230"/>
+<rect class="cov" x="20" y="125" width="40" height="105"/><rect class="cov" x="340" y="125" width="40" height="105"/>
+<rect x="15" y="115" width="370" height="10" class="bar"/>
+<polygon class="cov" points="90,230 90,190 150,175 260,170 310,185 320,230"/>
+<circle cx="211" cy="171" r="6" class="yd"/>
+<rect x="204" y="20" width="14" height="95" class="cal"/><rect x="196" y="55" width="30" height="26" class="cal"/>
+<rect x="200" y="60" width="22" height="10" class="scr"/>
+<line x1="211" y1="115" x2="211" y2="165" class="rod"/>
+<line class="dim" x1="226" y1="65" x2="262" y2="50"/><g class="tg"><rect x="265.0" y="41" width="70" height="18"/><text class="ctr" x="300" y="50">reading</text></g>
+<text class="sm" x="20" y="252">two equal boxes or books</text><text class="sm" x="232" y="108">flat bar</text></svg><p>Caliper resting on the bar, rod down onto the sticker. Write the reading next to its number. Do one reading down to the bare table too; I work out the heights.</p></article>
+<article class="card"><h3><span class="n">7</span>Wall thickness</h3><svg viewBox="0 0 400 240" role="img" aria-label="Cross-section of the cover skin and side wall, with calipers pinching the top skin at the window edge (W1) and the side wall (W2)">
+<polygon class="cov" points="40,90 300,90 300,104 56,104 56,220 40,220"/>
+<polygon class="cal" points="268,40 312,40 302,88 278,88"/><polygon class="cal" points="268,156 312,156 302,106 278,106"/>
+<g class="tg"><rect x="328.0" y="88" width="34" height="18"/><text class="ctr" x="345" y="97">W1</text></g><line class="dim" x1="312" y1="97" x2="328" y2="97"/>
+<line class="dim" x1="40" y1="180" x2="56" y2="180"/><line class="ext" x1="40" y1="180" x2="20" y2="180"/><line class="ext" x1="56" y1="180" x2="80" y2="180"/>
+<g class="tg"><rect x="83.0" y="171" width="34" height="18"/><text class="ctr" x="100" y="180">W2</text></g>
+<text class="sm" x="150" y="80">top skin</text><text class="sm" x="230" y="135">window edge</text><text class="sm" x="66" y="215">side wall</text></svg><p>Pinch the top skin through any window, and the side wall at the edge.</p></article>
+<article class="card"><h3><span class="n">8</span>The rim that meets the housing</h3><svg viewBox="0 0 420 250" role="img" aria-label="Three rim types: tongue, groove and flat, with width R1, height R2 and inset R3">
+<rect class="cov" x="50" y="30" width="26" height="150"/><rect class="ln" x="58" y="180" width="11" height="28"/>
+<g class="tg"><rect x="46.0" y="219" width="34" height="18"/><text class="ctr" x="63" y="228">R1</text></g><line class="dim" x1="78" y1="180" x2="78" y2="208"/><g class="tg"><rect x="83.0" y="185" width="34" height="18"/><text class="ctr" x="100" y="194">R2</text></g>
+<line class="dim" x1="50" y1="170" x2="58" y2="170"/><g class="tg"><rect x="13.0" y="151" width="34" height="18"/><text class="ctr" x="30" y="160">R3</text></g>
+<polygon class="cov" points="190,30 230,30 230,208 216,208 216,186 204,186 204,208 190,208"/>
+<rect class="ln" x="204" y="186" width="12" height="22"/>
+<g class="tg"><rect x="193.0" y="219" width="34" height="18"/><text class="ctr" x="210" y="228">R1</text></g><g class="tg"><rect x="241.0" y="187" width="34" height="18"/><text class="ctr" x="258" y="196">R2</text></g><line class="dim" x1="232" y1="186" x2="232" y2="208"/>
+<rect class="cov" x="330" y="30" width="26" height="178"/><line class="dim" x1="330" y1="218" x2="356" y2="218"/><g class="tg"><rect x="326.0" y="227" width="34" height="18"/><text class="ctr" x="343" y="236">R1</text></g>
+<text class="sm ctr" x="63" y="18">Tongue</text><text class="sm ctr" x="210" y="18">Groove</text><text class="sm ctr" x="343" y="18">Flat</text>
+<text class="sm" x="80" y="60">← outside</text></svg><p>Pick the one that looks like yours. The yellow part is what to measure.</p></article>
+<article class="card"><h3><span class="n">9</span>Screw posts and screws</h3><svg viewBox="0 0 400 240" role="img" aria-label="Screw post hanging from the top skin: outer diameter S1, hole S2, gap to the rim S3; screw length S4 and thread diameter S5">
+<rect class="cov" x="30" y="30" width="230" height="12"/><rect class="cov" x="30" y="42" width="12" height="168"/>
+<rect class="cov" x="120" y="42" width="50" height="128"/><rect class="hole" x="138" y="80" width="14" height="90"/>
+<line class="ext" x1="42" y1="210" x2="200" y2="210"/><line class="ext" x1="170" y1="170" x2="200" y2="170"/>
+<line class="dim" x1="192" y1="170" x2="192" y2="210"/><g class="tg"><rect x="203.0" y="181" width="34" height="18"/><text class="ctr" x="220" y="190">S3</text></g>
+<line class="dim" x1="120" y1="186" x2="170" y2="186"/><g class="tg"><rect x="128.0" y="191" width="34" height="18"/><text class="ctr" x="145" y="200">S1</text></g>
+<line class="dim" x1="138" y1="120" x2="152" y2="120"/><line class="dim" x1="152" y1="120" x2="190" y2="100"/><g class="tg"><rect x="193.0" y="89" width="34" height="18"/><text class="ctr" x="210" y="98">S2</text></g>
+<rect class="scrw" x="295" y="40" width="34" height="10" rx="3"/><rect class="scrw" x="305" y="50" width="14" height="130"/>
+<line class="dim" x1="345" y1="40" x2="345" y2="180"/><g class="tg"><rect x="351.0" y="101" width="34" height="18"/><text class="ctr" x="368" y="110">S4</text></g>
+<line class="dim" x1="305" y1="195" x2="319" y2="195"/><g class="tg"><rect x="295.0" y="204" width="34" height="18"/><text class="ctr" x="312" y="213">S5</text></g>
+<text class="sm" x="30" y="232">rim (bottom edge)</text></svg><p>One post is enough, they are usually all the same. The back scan gives me where they are.</p></article>
+<article class="card"><h3><span class="n">10</span>Rubber buttons</h3><svg viewBox="0 0 400 240" role="img" aria-label="Side view of a rubber button: flange diameter B1, flange thickness B2, total height B3, top diameter B4">
+<rect class="rub" x="150" y="80" width="100" height="70" rx="14"/><rect class="rub" x="110" y="150" width="180" height="15"/><rect class="rub" x="185" y="165" width="30" height="25"/>
+<line class="dim" x1="150" y1="65" x2="250" y2="65"/><g class="tg"><rect x="183.0" y="41" width="34" height="18"/><text class="ctr" x="200" y="50">B4</text></g>
+<line class="dim" x1="110" y1="205" x2="290" y2="205"/><g class="tg"><rect x="183.0" y="213" width="34" height="18"/><text class="ctr" x="200" y="222">B1</text></g>
+<line class="dim" x1="305" y1="150" x2="305" y2="165"/><g class="tg"><rect x="311.0" y="148" width="34" height="18"/><text class="ctr" x="328" y="157">B2</text></g>
+<line class="dim" x1="355" y1="80" x2="355" y2="190"/><g class="tg"><rect x="361.0" y="126" width="34" height="18"/><text class="ctr" x="378" y="135">B3</text></g></svg><p>Only if one pops out easily. If not, skip it, the scans will do.</p></article>
+<article class="card"><h3><span class="n">11</span>LCD window</h3><svg viewBox="0 0 400 220" role="img" aria-label="Cross-section of the LCD window: opening width L1, bevel depth L3, clear lens thickness L4">
+<polygon class="cov" points="20,40 100,40 140,80 140,92 20,92"/><polygon class="cov" points="380,40 300,40 260,80 260,92 380,92"/>
+<rect class="clr" x="128" y="92" width="144" height="9"/><rect class="dsh" x="140" y="120" width="120" height="40"/>
+<text class="sm ctr" x="200" y="145">LCD</text>
+<line class="ext" x1="140" y1="80" x2="140" y2="20"/><line class="ext" x1="260" y1="80" x2="260" y2="20"/><line class="dim" x1="140" y1="26" x2="260" y2="26"/><g class="tg"><rect x="183.0" y="17" width="34" height="18"/><text class="ctr" x="200" y="26">L1</text></g>
+<line class="dim" x1="118" y1="40" x2="118" y2="80"/><g class="tg"><rect x="75.0" y="53" width="34" height="18"/><text class="ctr" x="92" y="62">L3</text></g>
+<line class="dim" x1="272" y1="97" x2="320" y2="130"/><g class="tg"><rect x="323.0" y="126" width="34" height="18"/><text class="ctr" x="340" y="135">L4</text></g></svg><p>L2 is the opening height (the other way). L4 only if the clear lens comes out.</p></article>
+<article class="card"><h3><span class="n">12</span>Bottom half of the Chinese cluster</h3><svg viewBox="0 0 400 240" role="img" aria-label="Bottom half of the Chinese cluster photographed straight down, plus a close-up of its rim">
+<g transform="translate(20,10) scale(.8)"><path class="cov" d="M20,95 L120,62 L165,40 L300,22 L370,32 Q385,36 384,52 L378,200 Q375,222 352,224 L250,228 Q232,228 225,212 L190,150 L130,148 L35,160 Q20,161 20,145 Z"/><path class="dsh" d="M20,95 L120,62 L165,40 L300,22 L370,32 Q385,36 384,52 L378,200 Q375,222 352,224 L250,228 Q232,228 225,212 L190,150 L130,148 L35,160 Q20,161 20,145 Z" transform="translate(22,14) scale(.88)"/></g>
+<g transform="translate(330,40) rotate(180)"><rect x="-8" y="-13" width="16" height="26" rx="3" class="ph"/><circle cx="0" cy="-8" r="2.5" class="phl"/></g><line class="dsh" x1="330" y1="56" x2="260" y2="110"/>
+<g class="tg"><rect x="280.0" y="73" width="100" height="18"/><text class="ctr" x="330" y="82">straight down</text></g><g class="tg"><rect x="65.0" y="206" width="110" height="18"/><text class="ctr" x="120" y="215">+ rim close-up</text></g></svg><p>It stands in for the OEM housing: same rim. Photo from above, then a close-up of the rim edge.</p></article>
+<article class="card"><h3><span class="n">13</span>Broken OEM pieces</h3><svg viewBox="0 0 400 285" role="img" aria-label="Face down, any pieces you have">
+<rect class="th" x="30" y="30" width="340" height="210" rx="12"/><rect class="cov" x="50" y="50" width="300" height="170"/>
+<rect x="60" y="52" width="280" height="14" class="rul"/><line x1="60" y1="54" x2="60" y2="64" class="dim"/><line x1="70" y1="54" x2="70" y2="60" class="dim"/><line x1="80" y1="54" x2="80" y2="60" class="dim"/><line x1="90" y1="54" x2="90" y2="60" class="dim"/><line x1="100" y1="54" x2="100" y2="60" class="dim"/><line x1="110" y1="54" x2="110" y2="64" class="dim"/><line x1="120" y1="54" x2="120" y2="60" class="dim"/><line x1="130" y1="54" x2="130" y2="60" class="dim"/><line x1="140" y1="54" x2="140" y2="60" class="dim"/><line x1="150" y1="54" x2="150" y2="60" class="dim"/><line x1="160" y1="54" x2="160" y2="64" class="dim"/><line x1="170" y1="54" x2="170" y2="60" class="dim"/><line x1="180" y1="54" x2="180" y2="60" class="dim"/><line x1="190" y1="54" x2="190" y2="60" class="dim"/><line x1="200" y1="54" x2="200" y2="60" class="dim"/><line x1="210" y1="54" x2="210" y2="64" class="dim"/><line x1="220" y1="54" x2="220" y2="60" class="dim"/><line x1="230" y1="54" x2="230" y2="60" class="dim"/><line x1="240" y1="54" x2="240" y2="60" class="dim"/><line x1="250" y1="54" x2="250" y2="60" class="dim"/><line x1="260" y1="54" x2="260" y2="64" class="dim"/><line x1="270" y1="54" x2="270" y2="60" class="dim"/><line x1="280" y1="54" x2="280" y2="60" class="dim"/><line x1="290" y1="54" x2="290" y2="60" class="dim"/><line x1="300" y1="54" x2="300" y2="60" class="dim"/><line x1="310" y1="54" x2="310" y2="64" class="dim"/><line x1="320" y1="54" x2="320" y2="60" class="dim"/><line x1="330" y1="54" x2="330" y2="60" class="dim"/><line x1="340" y1="54" x2="340" y2="60" class="dim"/>
+<g transform="translate(60,62) scale(.7)"><polygon class="cov2" points="20,100 120,60 150,140 40,160"/><polygon class="cov2" points="170,40 300,25 320,110 200,120"/><polygon class="cov2" points="210,140 360,120 370,210 240,220"/><polygon class="th" points="35,108 120,85 125,118 40,135"/></g>
+<text class="sm ctr" x="200" y="262">Face down, any pieces you have</text><g class="tg"><rect x="298.0" y="13" width="64" height="18"/><text class="ctr" x="330" y="22">600 dpi</text></g></svg><p>If you still have them. They show me the real icon spacing and shapes.</p></article>
 </div>
 </div>
 </section>
@@ -225,48 +209,19 @@ li{margin-bottom:4px}
 <section class="band sec">
 <div class="wrap split">
 <div>
-<h2>C · Key window</h2>
-<figure>
-<svg viewBox="0 0 640 230" role="img" aria-label="Triangular key window C with edges C1 to C3, corner radius C4 and the light tube measured X from the tip and Y up from the bottom edge">
-<polygon class="ln" points="60,150 500,60 540,160"/>
-<text class="sm" x="30" y="156">Tip</text>
-<g class="tg"><rect x="248" y="76" width="34" height="18"/><text class="ctr" x="265" y="85">C1</text></g>
-<g class="tg"><rect x="548" y="100" width="34" height="18"/><text class="ctr" x="565" y="109">C2</text></g>
-<g class="tg"><rect x="284" y="166" width="34" height="18"/><text class="ctr" x="301" y="175">C3</text></g>
-<path class="dim" d="M486,63 Q500,60 505,72"/>
-<line class="dim" x1="500" y1="66" x2="540" y2="40"/>
-<g class="tg"><rect x="540" y="30" width="34" height="18"/><text class="ctr" x="557" y="39">C4</text></g>
-<circle class="dot" cx="430" cy="120" r="7"/>
-<line class="ext" x1="60" y1="150" x2="60" y2="212"/>
-<line class="ext" x1="430" y1="127" x2="430" y2="212"/>
-<line class="dim" x1="60" y1="205" x2="430" y2="205"/>
-<g class="tg"><rect x="222" y="196" width="26" height="18"/><text class="ctr" x="235" y="205">X</text></g>
-<line class="ext" x1="430" y1="120" x2="456" y2="120"/>
-<line class="dim" x1="450" y1="120" x2="450" y2="157"/>
-<g class="tg"><rect x="458" y="128" width="26" height="18"/><text class="ctr" x="471" y="137">Y</text></g>
-</svg>
-<figcaption>X runs from the narrow tip toward the wide end; Y runs straight up from the bottom edge C3 to the centre of the tube end.</figcaption>
-</figure>
+<h2>Photos to send</h2>
+<ul class="chk" id="chk"></ul>
+<h3 class="t">Sticker readings (step 6)</h3>
+<p class="mut" style="font-size:14px">Raw caliper readings, bar down to sticker. Leave blanks for numbers you didn't use.</p>
+<div style="margin-bottom:10px;max-width:260px"><label for="f-T0" style="font-weight:700">Bar down to bare table</label><input type="text" id="f-T0" data-out="T0 Bar to table (mm)" inputmode="decimal" placeholder="mm"></div>
+<div class="hgrid" id="hg"></div>
 </div>
 <div>
-<h3>Outline, tube and depth</h3>
-<table><tbody id="tC"></tbody></table>
-</div>
-</div>
-</section>
-
-<section class="band sec">
-<div class="wrap split">
-<div>
-<h2>Send it back</h2>
-<p>Everything you type is kept in this browser and collected below, blanks included so I can see what is missing. Press Copy and paste it into our chat, along with any scans.</p>
-<h3>Look</h3>
-<table><tbody id="tG"></tbody></table>
-<h3>Anything odd</h3>
-<textarea id="f-notes" data-out="Notes" style="min-height:110px;font-family:inherit;font-size:16px" placeholder="Clips, glue, a notch on the logo recess…"></textarea>
-</div>
-<div>
-<div class="row"><button id="copy" type="button">Copy all measurements</button><span id="msg" class="mut" role="status"></span></div>
+<h2>Numbers</h2>
+<table><tbody id="tm"></tbody></table>
+<h3 class="t">Anything odd</h3>
+<textarea id="f-notes" data-out="Notes" style="min-height:100px;font-family:inherit;font-size:16px" placeholder="Rim has a rubber seal, one post is longer…"></textarea>
+<div class="row"><button id="copy" type="button">Copy everything</button><span id="msg" class="mut" role="status"></span></div>
 <textarea id="out" readonly aria-label="Collected measurements"></textarea>
 </div>
 </div>
@@ -274,60 +229,33 @@ li{margin-bottom:4px}
 
 <script>
 {
-const DEPTH = p => [[p+'-F','Front wall, face to ledge'],[p+'-W','Ledge width'],[p+'-P','Pocket depth, ledge to wall top'],[p+'-T','Old lens thickness']];
-const HOLD = ['Not sure','Glued from behind','Double-sided tape','Clips or tabs','Melted plastic posts','Press fit'];
-const COL = ['Not sure','Green','Amber','Blue','Red','White'];
-const ICONS = ['Check engine','Turn signal','Fuel','High beam','Neutral','Coolant temp'];
-const AO = [['A1','Top edge, P1 → P2'],['A2','Right edge, P2 → P3'],['A3','Bottom edge, P3 → P4'],['A4','Left edge, P4 → P1'],['A5','Diagonal P1 → P3'],['A6','Diagonal P2 → P4'],['A7','Corner radius']];
-const A = [...DEPTH('A'),['A-G','Old grid height, if it survived'],['A-Ø','Light tube end diameter']];
-const B = [['B1','Diameter'],['B-D','Recess depth'],['B-type','Recess type',['Not sure','Blind pocket, closed at the back','Through hole']],['B-fin','Finish',['Not sure','Chrome-look disc','White print on black','Plain black, add emblem later']]];
-const C = [['C1','Top edge, tip → wide end'],['C2','Wide end'],['C3','Bottom edge, wide end → tip'],['C4','Corner radius'],['C-X','Tube centre from tip'],['C-Y','Tube centre up from bottom edge'],['C-Ø','Light tube end diameter'],['C-type','How it is built',['Not sure','Like A: opening plus back pocket','Lens glued in from the front','Molded slot, no lens']],...DEPTH('C'),['C-col','Key light colour',COL]];
-const G = [['G-dead','Dead-front (icons hidden until lit)',['Yes, like the OEM','No, icons always visible','Not sure']]];
-
+const PHOTOS = ['Front scan with stickers (step 2)','Back scan (step 3)','Side photo 1','Side photo 2','Side photo 3','Side photo 4','Bottom half from above (step 12)','Bottom half rim close-up','Broken OEM pieces (step 13)'];
+const RIM = ['Not sure','Tongue','Groove','Flat'];
+const M = [['W1','Top skin thickness'],['W2','Side wall thickness'],['R','Rim type',RIM],['R1','Rim width'],['R2','Rim height or depth'],['R3','Rim inset from outside'],['S1','Post outer Ø'],['S2','Post hole Ø'],['S3','Post end to rim'],['S4','Screw length'],['S5','Screw thread Ø'],['B1','Button flange Ø'],['B2','Button flange thickness'],['B3','Button total height'],['B4','Button top Ø'],['L1','LCD opening width'],['L2','LCD opening height'],['L3','LCD bevel depth'],['L4','LCD lens thickness']];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const field = (id, label, opts) => opts
-  ? `<select id="f-${id}" data-out="${esc(id.replace('-',' ')+' '+label)}">${opts.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`
-  : `<input id="f-${id}" data-out="${esc(id.replace('-',' ')+' '+label)} (mm)" inputmode="decimal" placeholder="mm" autocomplete="off">`;
-const rows = list => list.map(([id,label,opts]) => opts
-  ? `<tr><td colspan="3"><label for="f-${id}" style="display:block;font-size:14px;margin-bottom:4px">${esc(label)}</label>${field(id,label,opts)}</td></tr>`
-  : `<tr><td class="c">${esc(id.split('-').pop())}</td><td><label for="f-${id}">${esc(label)}</label></td><td class="v">${field(id,label)}</td></tr>`).join('');
+document.getElementById('chk').innerHTML = PHOTOS.map((p,i) => `<li><label><input type="checkbox" id="f-P${i}" data-out="Photo: ${esc(p)}"> ${esc(p)}</label></li>`).join('');
+document.getElementById('hg').innerHTML = Array.from({length:20},(_,i) => `<label><span class="yb">${i+1}</span><input type="text" id="f-H${i+1}" data-out="Sticker ${i+1} reading (mm)" inputmode="decimal" placeholder="mm" aria-label="Sticker ${i+1}"></label>`).join('');
+document.getElementById('tm').innerHTML = M.map(([k,l,o]) => o
+  ? `<tr><td class="c">${k}</td><td><label for="f-${k}">${esc(l)}</label></td><td class="v"><select id="f-${k}" data-out="${k} ${esc(l)}">${o.map(x=>`<option>${esc(x)}</option>`).join('')}</select></td></tr>`
+  : `<tr><td class="c">${k}</td><td><label for="f-${k}">${esc(l)}</label></td><td class="v"><input type="text" id="f-${k}" data-out="${k} ${esc(l)} (mm)" inputmode="decimal" placeholder="mm"></td></tr>`).join('');
 
-document.getElementById('tA').innerHTML = rows(A);
-document.getElementById('tAO').innerHTML = AO.map(([id,label]) => `<tr><td class="c">${id}</td><td>${esc(label)}</td><td class="v"><input id="f-${id}f" data-out="${id} ${esc(label)}, front (mm)" inputmode="decimal" placeholder="mm" aria-label="${id} front"></td><td class="v"><input id="f-${id}b" data-out="${id} ${esc(label)}, back pocket (mm)" inputmode="decimal" placeholder="mm" aria-label="${id} back pocket"></td></tr>`).join('');
-document.getElementById('tB').innerHTML = rows(B);
-document.getElementById('tC').innerHTML = rows(C);
-document.getElementById('tG').innerHTML = rows(G);
-document.getElementById('tT').innerHTML = ICONS.map((n,i) => {
-  const k = 'T'+(i+1);
-  return `<tr><td class="c">${i+1}</td>
-  <td><select id="f-${k}n" data-out="Tube ${i+1} icon" aria-label="Tube ${i+1} icon">${ICONS.map(o=>`<option${o===n?' selected':''}>${esc(o)}</option>`).join('')}</select></td>
-  <td class="v"><input id="f-${k}x" data-out="Tube ${i+1} X (mm)" inputmode="decimal" placeholder="X" aria-label="Tube ${i+1} X"></td>
-  <td class="v"><input id="f-${k}y" data-out="Tube ${i+1} Y (mm)" inputmode="decimal" placeholder="Y" aria-label="Tube ${i+1} Y"></td>
-  <td><select id="f-${k}c" data-out="Tube ${i+1} colour" aria-label="Tube ${i+1} colour">${COL.map(o=>`<option>${esc(o)}</option>`).join('')}</select></td></tr>`;
-}).join('');
-
-const KEY = 'xt660r-lens-measure';
+const KEY = 'xt660r-rebuild';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
 const els = [...document.querySelectorAll('[data-out]')];
-for (const el of els) if (saved[el.id] != null) el.value = saved[el.id];
-
+for (const el of els) if (saved[el.id] != null) { if (el.type === 'checkbox') el.checked = !!saved[el.id]; else el.value = saved[el.id]; }
 const out = document.getElementById('out');
-const build = () => {
-  const lines = ['XT660R cluster lens measurements (mm)'];
-  for (const el of els) lines.push(`${el.dataset.out}: ${el.value.trim() || '—'}`);
-  out.value = lines.join('\n');
-};
+const val = el => el.type === 'checkbox' ? (el.checked ? 'done' : 'not yet') : (el.value.trim() || '—');
+const build = () => { out.value = ['XT660R cover rebuild measurements (mm)', ...els.map(el => `${el.dataset.out}: ${val(el)}`)].join('\n'); };
 const save = () => {
   const o = {};
-  for (const el of els) o[el.id] = el.value;
+  for (const el of els) o[el.id] = el.type === 'checkbox' ? el.checked : el.value;
   try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
   build();
 };
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.out) save(); });
 document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.out) save(); });
 build();
-
 const msg = document.getElementById('msg');
 document.getElementById('copy').addEventListener('click', async () => {
   build();

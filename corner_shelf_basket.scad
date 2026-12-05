@@ -45,7 +45,7 @@ side_clearance  = 3;    // mm the basket stays inside the shelf outline, each si
 /* [Walls] */
 texture_depth   = 3.0;  // how far the weave stands out from the core wall
 core_wall       = 2.4;  // smooth structural wall behind the weave
-floor_thickness = 2.4;
+floor_thickness = 2.8;  // floor keys sit in pockets 1.8 deep in its underside
 outer_radius    = 12;   // rounding of the outside (convex) corners
 inner_radius    = 3;    // rounding of the notch (concave) corner
 rim_lip         = 3;    // stiffening lip on the inside of the top rim
@@ -70,7 +70,8 @@ handle_frame    = 6;    // rope frame around the opening
 key_tol         = 0.2;  // clearance per side between key and socket
 boss_width      = 36;   // joint boss on the inside of the walls
 boss_depth      = 10;
-pad_height      = 8;    // floor joint pads stand this far above the floor
+floor_key_tol   = 0.1;  // floor bow-tie keys: snug press fit from underneath
+floor_keys_per_seam = 3;
 
 // ---------------------------------------------------------------------
 //  Derived values (no need to edit below)
@@ -286,41 +287,46 @@ module boss2d() {
 cb_lo = Xs - boss_width/2;
 cb_hi = N0 + wall_t + s0b + kh + key_tol + 3.8;
 cb_in = N0 + td + 0.5;
-module corner_block2d()
+module corner_block2d() {
+    // ring that fills the hairline gap between the block and the rounded notch wall
+    translate([N0 - inner_radius, N0 - inner_radius])
+        difference() { circle(r = inner_radius + wall_t + 1.5); circle(r = inner_radius + td + 0.3); }
     polygon([[cb_lo, cb_in], [cb_lo, cb_hi - 3], [cb_lo + 3, cb_hi], [cb_hi - 3, cb_hi],
              [cb_hi, cb_hi - 3], [cb_hi, cb_lo + 3], [cb_hi - 3, cb_lo], [cb_in, cb_lo],
              [cb_in, cb_in]]);
-
-// floor pads, two along each seam
-pad_lo  = cb_hi;
-pad_hi  = Lt - wall_t - boss_depth;
-pad_pos = [for (k = [1:2]) pad_lo + (pad_hi - pad_lo)*k/3];
-pad_top = floor_thickness + pad_height;
-PADS = concat([for (p = pad_pos) [[Xs, p], [0, 1]]],     // seam A|B
-              [for (p = pad_pos) [[p, Ys], [1, 0]]]);    // seam B|C (u across seam)
-
-module pad2d() {
-    a = boss_width/2; b = kh/2 + 3.5; c = 3;
-    polygon([[-a + c, -b], [a - c, -b], [a, -b + c], [a, b - c], [a - c, b],
-             [-a + c, b], [-a, b - c], [-a, -b + c]]);
 }
+
+// floor joints: flat bow-tie ("butterfly") keys pressed into pockets in the
+// UNDERSIDE of the floor. Nothing stands up inside, nothing sticks out below.
+fk_lo   = cb_hi;
+fk_hi   = Lt - wall_t - boss_depth;
+fk_pos  = [for (k = [1:floor_keys_per_seam]) fk_lo + (fk_hi - fk_lo)*k/(floor_keys_per_seam + 1)];
+FKEYS   = concat([for (p = fk_pos) [[Xs, p], [0, 1]]],     // seam A|B (u across seam)
+                 [for (p = fk_pos) [[p, Ys], [1, 0]]]);    // seam B|C
+fk_depth = floor_thickness - 1.0;     // pocket depth, leaves 1 mm of floor above
+fk_thick = fk_depth - 0.2;            // key sits 0.2 mm up inside the pocket
+
+module bowtie2d()
+    offset(r = 1) offset(delta = -1)
+        polygon([[-25, -12], [-4, -6], [4, -6], [25, -12], [25, 12], [4, 6], [-4, 6], [-25, 12]]);
 
 module joint_solids() {
     for (j = [J_BACK, J_RIGHT])
         at_joint(j[0], j[1]) linear_extrude(H) boss2d();
     linear_extrude(H) corner_block2d();
-    for (p = PADS) at_joint(p[0], p[1]) linear_extrude(pad_top) pad2d();
 }
 
 module joint_sockets() {
     for (j = JOINTS)
         at_joint(j[0], j[1]) translate([0, j[2], 1]) linear_extrude(H) socket_profile();
-    for (p = PADS)
-        at_joint(p[0], p[1]) translate([0, -kh/2, 1]) linear_extrude(pad_top) socket_profile();
+    for (p = FKEYS) at_joint(p[0], p[1]) {
+        translate([0, 0, -1]) linear_extrude(1 + fk_depth) offset(delta = floor_key_tol) bowtie2d();
+        // flared mouth so elephant's foot on the first layers doesn't close the pocket
+        translate([0, 0, -1]) linear_extrude(1.4) offset(delta = floor_key_tol + 0.3) bowtie2d();
+    }
 }
 
 wall_key_len  = H - 1 - 0.3;
-floor_key_len = pad_top - 1 - 0.3;
 
 // key lying on its flat face, ready to print
 module key(len) {
@@ -394,10 +400,14 @@ module piece(name) {
     }
 }
 
+// flat bow-tie floor key, prints as is
+module floor_key() linear_extrude(fk_thick) bowtie2d();
+
 module keys_plate() {
     for (i = [0:3]) translate([i*(2*ku + 6), 0, 0]) key(wall_key_len);
-    for (i = [0:3]) translate([4*(2*ku + 6) + 2*ku, (i - 1.5)*(floor_key_len + 6), 0])
-        key(floor_key_len);
+    for (i = [0 : 2*floor_keys_per_seam - 1])
+        translate([4*(2*ku + 6) + 26 + (i % 2)*56, (floor(i/2) - (floor_keys_per_seam - 1)/2)*30, 0])
+            floor_key();
 }
 
 // small coupon to dial in key_tol before the big prints
@@ -409,6 +419,14 @@ module joint_test() {
             translate([0, 2.5, 1]) linear_extrude(hgt) socket_profile();
         }
     translate([0, -12, 0]) key(hgt - 1.3);
+    // floor joint: two floor strips with half a bow-tie pocket each, plus a key
+    for (sd = [-1, 1]) translate([sd*1.5, 40, 0])
+        difference() {
+            translate([sd > 0 ? 0 : -32, -16, 0]) cube([32, 32, floor_thickness]);
+            translate([0, 0, -1]) linear_extrude(1 + fk_depth) offset(delta = floor_key_tol) bowtie2d();
+            translate([0, 0, -1]) linear_extrude(1.4) offset(delta = floor_key_tol + 0.3) bowtie2d();
+        }
+    translate([0, 75, 0]) floor_key();
 }
 
 module place_part() {
@@ -419,8 +437,8 @@ module place_part() {
         color("SaddleBrown") {
             for (j = JOINTS) at_joint(j[0], j[1])
                 translate([0, j[2], 1]) linear_extrude(wall_key_len) key_profile();
-            for (p = PADS) at_joint(p[0], p[1])
-                translate([0, -kh/2, 1]) linear_extrude(floor_key_len) key_profile();
+            for (p = FKEYS) at_joint(p[0], p[1])
+                translate([0, 0, 0.2]) linear_extrude(fk_thick) bowtie2d();
         }
     }
     else if (part == "left")       piece("left");
@@ -428,15 +446,15 @@ module place_part() {
     else if (part == "front")      piece("front");
     else if (part == "keys")       keys_plate();
     else if (part == "wall_key")   key(wall_key_len);
-    else if (part == "floor_key")  key(floor_key_len);
+    else if (part == "floor_key")  floor_key();
     else if (part == "joint_test") joint_test();
 }
 
-if (mirror_L) mirror([1, 0, 0]) place_part(); else place_part();
+if (part != "none") { if (mirror_L) mirror([1, 0, 0]) place_part(); else place_part(); }
 
 echo(str("Basket outside: ", Lt, " x ", Lt, " mm (arm ", Wa, ")  height ", H,
          " mm   wall path ", P, " mm,  ", NT, " twists/row, ", nrows, " rows, ", NW, " rim wraps"));
 echo(str("Piece A (left)   ", Xs, " x ", Wa, " mm"));
 echo(str("Piece B (corner) ", Lt - Xs, " x ", Lt - Ys, " mm"));
 echo(str("Piece C (front)  ", Wa, " x ", Ys, " mm"));
-echo(str("Keys: 4 x wall key ", wall_key_len, " mm, 4 x floor key ", floor_key_len, " mm"));
+echo(str("Keys: 4 x wall key ", wall_key_len, " mm, ", 2*floor_keys_per_seam, " x floor bow-tie key 50 x 24 x ", fk_thick, " mm"));

@@ -214,7 +214,7 @@ function tex(u0, z) =
         fh   = d < 0 ? td
              : d <= handle_frame
                  ? td*0.95*sqrt(max(0, 1 - pow((d - handle_frame/2)/(handle_frame/2), 2)))
-                   * (0.84 + 0.16*cos(360*(u + z)/5))
+                   * (0.84 + 0.16*cos(360*(u + z)/9))
                  : 0,
         rw   = d < handle_frame + fgap ? 0 : rows_h(u, z),
         rm   = rim_hf(u, z))

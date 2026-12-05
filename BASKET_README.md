@@ -40,7 +40,7 @@ Every piece has one side of 167 mm or less (p4 and p5: 126 mm), so it fits on th
 ## Printing (PLA, P1S)
 - Print the pieces upright, as exported (floor on the bed). No supports: the weave's undersides are capped at 45 degrees.
 - A 0.6 mm elephant-foot chamfer is already in the model. A brim isn't needed, but now there is room for one if a piece lifts.
-- Suggested: 0.2 mm layers, 3 walls, 15% gyroid infill, 4 top and bottom layers.
+- Full slicer settings: see `PRINT_PROFILE.md` (0.2 mm layers, 3 walls, 15% gyroid, no supports, seam painted onto the cut end faces).
 - The top edge of each handle opening is a bridge of about 85 mm. Bambu Studio's default bridging handles it; a little sag is hidden behind the rope frame.
 - Keys print flat, as exported.
 - Print the joint test first. Wall keys should slide in by hand (`key_tol`, 0.2 mm per side). Floor keys should press in snugly (`floor_key_tol`, 0.1 mm per side). Adjust and re-export if needed.

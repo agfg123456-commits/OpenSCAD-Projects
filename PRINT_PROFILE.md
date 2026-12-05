@@ -1,6 +1,12 @@
 # Bambu Studio process profile: woven basket, Overture PLA, P1S 0.4 mm
 
-Start from the system preset **0.20mm Standard @BBL** for your P1S, change only the values below, and save it as a user preset ("Basket - Overture PLA"). Filament settings (temperatures, fan, max volumetric speed) stay as you have them.
+**Importable presets** are in `bambu_presets/`:
+- `Basket_0.20mm_Overture_PLA.json`: for the five basket pieces and the joint test.
+- `Basket_keys_0.20mm_Overture_PLA.json`: the same, with 100% infill for the keys.
+
+In Bambu Studio: **File > Import > Import Configs...**, select both files, then pick the preset from the process dropdown (under *User presets*) with the **Bambu Lab P1S 0.4 nozzle** printer selected. Both are built on Bambu's own "0.20mm Standard @BBL X1C" process preset, which is the one the P1S uses, and change only the settings listed below. Your filament settings (temperatures, fan, max volumetric speed) are not touched.
+
+The one thing a preset can't hold is the seam painting (below); do that per piece.
 
 Why these values: the outside is a 3 mm-deep weave with 45 degree undersides, every wall changes direction constantly, and the joints need accurate sizes. So the outer wall runs slower with gentler acceleration, the overhangs get slowed down automatically, and dimensional settings are tuned for the key sockets. Everything else runs at normal P1S speed.
 
@@ -79,6 +85,6 @@ Your filament's max volumetric speed still caps everything, so these speeds are 
 - Textured PEI plate, washed with dish soap and water first. PLA needs no glue on textured PEI.
 - Print order suggestion: joint test, then p2 (it holds the inside corner, so check it fits p1/p3/p4 early), then the rest.
 
-## Keys (separate plates)
-- **Wall keys** (`basket_keys_wall`): same profile, but right-click the object > **Sparse infill density 100%**. They are only 6.5 mm thick and need to be solid.
-- **Floor keys** (`basket_keys_floor`): same profile. At 1.6 mm thick they come out solid anyway.
+## Keys (separate project)
+- Open `basket_keys_wall.3mf` and `basket_keys_floor.3mf` on their own and use the **Basket keys** preset (100% infill). The wall keys are only 6.5 mm thick and need to be solid.
+- Without the keys preset: right-click the object > **Sparse infill density 100%**.

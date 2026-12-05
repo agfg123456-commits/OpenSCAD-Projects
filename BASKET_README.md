@@ -4,7 +4,8 @@ Source: `corner_shelf_basket.scad` (OpenSCAD; the Customizer works). Print files
 
 ## Size
 - Shelf: 20" x 20" L with 10" arms. The basket stays 3 mm inside each edge (`side_clearance`).
-- Outside: 502 x 502 mm, arms 248 mm wide, 165.1 mm (6.5") tall, straight walls.
+- Outside: 474 x 474 mm, arms 248 mm wide, 165.1 mm (6.5") tall, straight walls.
+- Shelf posts: the 5 round posts (1 1/8") at the outside corners of the L are inside the 20"/10" measurements. The two end pieces sit 28 mm in from the shelf edge to clear them, and the back-right corner has a rounded notch around its post. About 2.4 mm clearance at every post.
 - Inside: about 237 mm across each arm (with the 2.4 mm core wall).
 
 ## Pieces
@@ -25,15 +26,17 @@ Looking down at the shelf, as in the sketch:
 | File | What | Footprint |
 |---|---|---|
 | `basket_p1` | left end, with handle | 167 x 248 mm |
-| `basket_p2` | back middle, holds the inside corner | 167 x 251 mm |
-| `basket_p3` | back-right corner | 167 x 251 mm |
-| `basket_p4` | front arm, middle | 248 x 126 mm |
+| `basket_p2` | back middle, holds the inside corner | 139 x 251 mm |
+| `basket_p3` | back-right corner, notched around the post | 167 x 251 mm |
+| `basket_p4` | front arm, middle | 248 x 97 mm |
 | `basket_p5` | front end, with handle | 248 x 126 mm |
 | `basket_keys_wall` | 7 long wall keys | 204 x 164 mm |
 | `basket_keys_floor` | 12 flat bow-tie floor keys | 218 x 83 mm |
 | `basket_joint_test` | coupon to check both key fits first | 67 x 110 mm |
 
-Every piece has one side of 167 mm or less (p4 and p5: 126 mm), so it fits on the P1S plate with room to spare, clear of the 18 x 28 mm wipe area Bambu Studio blocks off in the front-left corner.
+p1 and p5 are unchanged from the first five-piece version (only their position moved), so an end that is already printed is still good. p2 and p4 are each 28 mm shorter to make room for the posts.
+
+Every piece has one side of 167 mm or less, so it fits on the P1S plate with room to spare, clear of the 18 x 28 mm wipe area Bambu Studio blocks off in the front-left corner.
 
 3MF: one file per part in `3mf/`, each centred on a 256 mm bed. `basket_all_parts.3mf` holds all eight parts as separate named objects in a row. In Bambu Studio, press Arrange or drag each one onto its own plate.
 

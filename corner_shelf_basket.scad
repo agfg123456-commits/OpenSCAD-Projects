@@ -64,6 +64,14 @@ wrap_pitch      = 8;    // spacing of the rim wraps (approx.)
 wrap_tilt       = 65;   // degrees
 base_band       = 5;    // plain band at the very bottom (clean first layers)
 
+/* [Shelf posts] */
+// Round posts at the 5 outside corners of the L (inside the 20"/10" measurements).
+// The two end pieces move inward to clear them, the middle pieces get shorter by the
+// same amount, and the back-right corner gets a rounded notch around its post.
+posts           = true;
+post_diameter   = 1.125*25.4;
+post_gap        = 2.4;  // minimum clearance around each post
+
 /* [Handles] */
 handles         = true; // one on each short end (pieces p1 and p5)
 handle_width    = 100;
@@ -180,6 +188,21 @@ h_zc  = h_top - handle_height/2;
 // ---------------------------------------------------------------------
 NT     = round(P/strand_pitch);  pitch  = P/NT;      // seamless all the way round
 NW     = round(P/wrap_pitch);    wpitch = P/NW;
+
+// The end pieces p1 / p5 keep their original shape and are moved inward by end_shift.
+// It is a whole number of weave twists, so the pattern still lines up across the seams.
+s_min     = post_diameter + post_gap - side_clearance;
+end_shift = !posts ? 0 : (pitch >= s_min ? pitch : pitch*ceil(s_min/pitch));
+SX1 = X1 + end_shift;                          // seam p1|p2 where it ends up
+SY4 = Y4 + end_shift;                          // seam p4|p5 where it ends up
+post_c = Lt + side_clearance - post_diameter/2;   // back-right post centre (x = y)
+cove_r = post_diameter/2 + post_gap;
+// same seams on the middle pieces, after the ends moved in
+u_bS  = u_on(4,  [SX1, Lt-td]);
+u_nS1 = u_on(8,  [SX1, N0+td]);
+u_rS4 = u_on(2,  [Lt-td, SY4]);
+u_nS4 = u_on(10, [N0+td, SY4]);
+
 z_r0   = base_band;
 z_r1   = H - rim_height;
 nrows  = max(1, round((z_r1 - z_r0)/row_height));
@@ -280,14 +303,16 @@ module at_joint(o, w) translate(o) rotate(atan2(w[1], w[0]) - 90) children();
 
 // [origin, inward direction, socket offset]
 J_NOT3  = [[N0 + wall_t, Ys], [ 1, 0], s0];   // seam Ys, notch wall (in the corner block)
-JOINTS  = [
-    [[X1, Lt - wall_t], [0, -1], s0],         // seam X1, back wall
-    [[X1, N0 + wall_t], [0,  1], s0],         // seam X1, notch wall
+function joints_at(jx, jy) = [
+    [[jx, Lt - wall_t], [0, -1], s0],         // seam X1, back wall
+    [[jx, N0 + wall_t], [0,  1], s0],         // seam X1, notch wall
     [[X2, Lt - wall_t], [0, -1], s0],         // seam X2, back wall
     [[Lt - wall_t, Ys], [-1, 0], s0],         // seam Ys, right wall
-    [[Lt - wall_t, Y4], [-1, 0], s0],         // seam Y4, right wall
-    [[N0 + wall_t, Y4], [ 1, 0], s0],         // seam Y4, notch wall
+    [[Lt - wall_t, jy], [-1, 0], s0],         // seam Y4, right wall
+    [[N0 + wall_t, jy], [ 1, 0], s0],         // seam Y4, notch wall
     J_NOT3];
+JOINTS     = joints_at(SX1, SY4);             // as assembled
+JOINTS_END = joints_at(X1, Y4);               // in the end pieces' own (unshifted) frame
 
 module boss2d() {
     b = boss_width/2; c = 3;
@@ -313,11 +338,13 @@ module corner_block2d() {
 fk_in  = N0 + wall_t + boss_depth;            // first clear spot past a notch-wall boss
 fk_out = Lt - wall_t - boss_depth;            // last clear spot before an outer-wall boss
 function spread(a, b, n) = [for (k = [1:n]) a + (b - a)*k/(n + 1)];
-FKEYS = concat(
-    [for (y = spread(fk_in, fk_out, 3)) [[X1, y], [0, 1]]],          // seam X1
+function fkeys_at(jx, jy) = concat(
+    [for (y = spread(fk_in, fk_out, 3)) [[jx, y], [0, 1]]],          // seam X1
     [for (y = spread(Ys, fk_out, 3))    [[X2, y], [0, 1]]],          // seam X2 (from the T)
     [for (x = concat([(cb_hi + X2)/2], spread(X2, fk_out, 2))) [[x, Ys], [1, 0]]],  // seam Ys, clear of the T
-    [for (x = spread(fk_in, fk_out, 3)) [[x, Y4], [1, 0]]]);         // seam Y4
+    [for (x = spread(fk_in, fk_out, 3)) [[x, jy], [1, 0]]]);         // seam Y4
+FKEYS     = fkeys_at(SX1, SY4);
+FKEYS_END = fkeys_at(X1, Y4);
 fk_depth = floor_thickness - 1.0;     // pocket depth, leaves 1 mm of floor above
 fk_thick = fk_depth - 0.2;            // key sits 0.2 mm up inside the pocket
 
@@ -325,16 +352,16 @@ module bowtie2d()
     offset(r = 1) offset(delta = -1)
         polygon([[-25, -12], [-4, -6], [4, -6], [25, -12], [25, 12], [4, 6], [-4, 6], [-25, 12]]);
 
-module joint_solids() {
-    for (j = JOINTS) if (j != J_NOT3)
+module joint_solids(J) {
+    for (j = J) if (j != J_NOT3)
         at_joint(j[0], j[1]) linear_extrude(H) boss2d();
     linear_extrude(H) corner_block2d();
 }
 
-module joint_sockets() {
-    for (j = JOINTS)
+module joint_sockets(J, FK) {
+    for (j = J)
         at_joint(j[0], j[1]) translate([0, j[2], 1]) linear_extrude(H) socket_profile();
-    for (p = FKEYS) at_joint(p[0], p[1]) {
+    for (p = FK) at_joint(p[0], p[1]) {
         translate([0, 0, -1]) linear_extrude(1 + fk_depth) offset(delta = floor_key_tol) bowtie2d();
         // flared mouth so elephant's foot on the first layers doesn't close the pocket
         translate([0, 0, -1]) linear_extrude(1.4) offset(delta = floor_key_tol + 0.3) bowtie2d();
@@ -368,19 +395,29 @@ module lip() {
                 }
 }
 
-module interior() {
+module interior(J = JOINTS, FK = FKEYS) {
     difference() {
         union() {
             linear_extrude(floor_thickness) inset2d(wall_t - 0.5);
             lip();
             intersection() {
-                joint_solids();
+                joint_solids(J);
                 linear_extrude(H) inset2d(td + 0.2);   // never past the core wall
             }
         }
-        joint_sockets();
+        joint_sockets(J, FK);
     }
 }
+
+// rounded notch in the back-right corner around the post, with a smooth curved
+// wall of the normal thickness behind it so the basket stays closed
+module post_cove_wall()
+    intersection() {
+        translate([post_c, post_c, 0]) cylinder(r = cove_r + wall_t, h = H, $fn = 96);
+        linear_extrude(H) envelope2d();
+    }
+module post_cove_cut()
+    translate([post_c, post_c, -1]) cylinder(r = cove_r, h = H + 2, $fn = 96);
 
 module handle_cut(u) {
     pn = pos(u);
@@ -396,26 +433,42 @@ module handle_cut(u) {
 //  Pieces
 // ---------------------------------------------------------------------
 BIG = 1000;
+// p1 and p5 regions are in their own original frame (they are moved in afterwards)
 module region(name) {
     if (name == "p1") translate([-50, -50, -1]) cube([X1 + 50, BIG, H + 2]);
-    if (name == "p2") translate([X1, Ys, -1])   cube([X2 - X1, BIG, H + 2]);
+    if (name == "p2") translate([SX1, Ys, -1])  cube([X2 - SX1, BIG, H + 2]);
     if (name == "p3") translate([X2, Ys, -1])   cube([BIG, BIG, H + 2]);
-    if (name == "p4") translate([-50, Y4, -1])  cube([BIG, Ys - Y4, H + 2]);
+    if (name == "p4") translate([-50, SY4, -1]) cube([BIG, Ys - SY4, H + 2]);
     if (name == "p5") translate([-50, -50, -1]) cube([BIG, Y4 + 50, H + 2]);
 }
 
 module piece(name) {
-    difference() {
+    // end pieces: unchanged from the original design, moved inward past the posts
+    if (name == "p1") translate([end_shift, 0, 0]) difference() {
+        union() { skin(u_b1, u_n1); intersection() { interior(JOINTS_END, FKEYS_END); region("p1"); } }
+        if (handles) handle_cut(u_h4);
+    }
+    if (name == "p5") translate([0, end_shift, 0]) difference() {
+        union() { skin(u_n4, u_r4 + P); intersection() { interior(JOINTS_END, FKEYS_END); region("p5"); } }
+        if (handles) handle_cut(u_h1);
+    }
+    // middle pieces: shortened by end_shift
+    if (name == "p2") union() {
+        skin(u_b2, u_bS); skin(u_nS1, u_n3);
+        intersection() { interior(); region("p2"); }
+    }
+    if (name == "p4") union() {
+        skin(u_rS4, u_r3); skin(u_n3, u_nS4);
+        intersection() { interior(); region("p4"); }
+    }
+    // corner piece: notched around the back-right post
+    if (name == "p3") difference() {
         union() {
-            if (name == "p1") skin(u_b1, u_n1);
-            if (name == "p2") { skin(u_b2, u_b1); skin(u_n1, u_n3); }
-            if (name == "p3") skin(u_r3, u_b2);
-            if (name == "p4") { skin(u_r4, u_r3); skin(u_n3, u_n4); }
-            if (name == "p5") skin(u_n4, u_r4 + P);
-            intersection() { interior(); region(name); }
+            skin(u_r3, u_b2);
+            intersection() { interior(); region("p3"); }
+            if (posts) post_cove_wall();
         }
-        if (handles && name == "p1") handle_cut(u_h4);
-        if (handles && name == "p5") handle_cut(u_h1);
+        if (posts) post_cove_cut();
     }
 }
 
@@ -455,6 +508,15 @@ module place_part() {
         color("Wheat")      piece("p3");
         color("Tan")        piece("p4");
         color("BurlyWood")  piece("p5");
+        if (posts) color("Silver")
+            // [shelf corner in basket coordinates, direction into the shelf]
+            for (c = [[[-side_clearance, Lt + side_clearance], [1, -1]],
+                      [[-side_clearance, N0 - side_clearance], [1,  1]],
+                      [[N0 - side_clearance, -side_clearance], [1,  1]],
+                      [[Lt + side_clearance, -side_clearance], [-1, 1]],
+                      [[Lt + side_clearance, Lt + side_clearance], [-1, -1]]])
+                translate([c[0][0] + c[1][0]*post_diameter/2, c[0][1] + c[1][1]*post_diameter/2, -40])
+                    cylinder(d = post_diameter, h = H + 60, $fn = 48);
         color("SaddleBrown") {
             for (j = JOINTS) at_joint(j[0], j[1])
                 translate([0, j[2], 1]) linear_extrude(wall_key_len) key_profile();
@@ -474,7 +536,9 @@ if (part != "none") { if (mirror_L) mirror([1, 0, 0]) place_part(); else place_p
 
 echo(str("Basket outside: ", Lt, " x ", Lt, " mm (arm ", Wa, ")  height ", H,
          " mm   wall path ", P, " mm,  ", NT, " twists/row, ", nrows, " rows, ", NW, " rim wraps"));
-echo(str("p1 ", X1, " x ", Wa, "   p2 ", X2 - X1, " x ", Lt - Ys, "   p3 ", Lt - X2, " x ", Lt - Ys,
-         "   p4 ", Wa, " x ", Ys - Y4, "   p5 ", Wa, " x ", Y4, " mm"));
+echo(str("p1 ", X1, " x ", Wa, "   p2 ", X2 - SX1, " x ", Lt - Ys, "   p3 ", Lt - X2, " x ", Lt - Ys,
+         "   p4 ", Wa, " x ", Ys - SY4, "   p5 ", Wa, " x ", Y4, " mm"));
+echo(str("Posts: ends moved in by ", end_shift, " mm (gap to posts ", end_shift + side_clearance - post_diameter,
+         " mm), corner notch radius ", cove_r, " mm"));
 echo(str("Keys: ", len(JOINTS), " x wall key ", wall_key_len, " mm, ", len(FKEYS),
          " x floor bow-tie key 50 x 24 x ", fk_thick, " mm"));

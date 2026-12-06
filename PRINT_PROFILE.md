@@ -8,6 +8,8 @@ In Bambu Studio: **File > Import > Import Configs...**, select both files, then 
 
 The one thing a preset can't hold is the seam painting (below); do that per piece.
 
+**Filament:** import `Overture_Matte_PLA_Basket_low_warp.json` too and use it for these prints. Changes from Bambu's stock Overture Matte PLA: side (aux) fan 70% -> 0%, part fan fixed 100% -> 60-80% (100% on overhangs), no fan for the first 3 layers instead of 1, exhaust fan about 78% -> 40%, bed 60 C with a 65 C first layer. The stock cooling is what lifts the corners of these long pieces; your SUNLU PETG profile already runs that gentle (side fan 0%, part fan 10-30%). If you ever see a clog late in a long print, crack the top lid.
+
 Why these values: the outside is a 3 mm-deep weave with 45 degree undersides, every wall changes direction constantly, and the joints need accurate sizes. So the outer wall runs slower with gentler acceleration, the overhangs get slowed down automatically, and dimensional settings are tuned for the key sockets. Everything else runs at normal P1S speed.
 
 ## Before the first print (once per spool type)

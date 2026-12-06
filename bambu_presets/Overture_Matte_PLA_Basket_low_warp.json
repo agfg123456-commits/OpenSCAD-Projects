@@ -1,12 +1,15 @@
 {
+    "filament_extruder_variant": [
+        "Direct Drive Standard",
+        "Direct Drive High Flow"
+    ],
     "filament_settings_id": [
         "Overture Matte PLA - Basket low warp"
     ],
     "from": "User",
     "inherits": "Overture Matte PLA @BBL X1C",
-    "is_custom_defined": "0",
     "name": "Overture Matte PLA - Basket low warp",
-    "version": "2.0.0.0",
+    "version": "2.9.0.74",
     "additional_cooling_fan_speed": [
         "0"
     ],

@@ -34,13 +34,13 @@
         "500"
     ],
     "initial_layer_infill_speed": [
-        "80",
-        "80"
+        "60",
+        "60"
     ],
     "initial_layer_print_height": "0.2",
     "initial_layer_speed": [
-        "40",
-        "40"
+        "35",
+        "35"
     ],
     "inner_wall_acceleration": [
         "5000",
@@ -61,10 +61,14 @@
         "3000"
     ],
     "outer_wall_speed": [
-        "120",
-        "120"
+        "100",
+        "100"
     ],
     "precise_outer_wall": "1",
+    "print_extruder_id": [
+        "1",
+        "1"
+    ],
     "seam_position": "aligned",
     "skirt_loops": "0",
     "sparse_infill_density": "100%",

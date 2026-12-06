@@ -44,9 +44,9 @@ Why these values: the outside is a 3 mm-deep weave with 45 degree undersides, ev
 ## Speed tab
 | Setting | Value | Default |
 |---|---|---|
-| Initial layer | **40 mm/s** | 50 |
-| Initial layer infill | **80 mm/s** | 105 |
-| Outer wall | **120 mm/s** | 200 |
+| Initial layer | **35 mm/s** | 50 |
+| Initial layer infill | **60 mm/s** | 105 |
+| Outer wall | **100 mm/s** | 200 |
 | Inner wall | 200 mm/s | 300 |
 | Sparse infill | 250 mm/s | 270 |
 | Internal solid infill | 200 mm/s | 250 |
@@ -75,7 +75,7 @@ Your filament's max volumetric speed still caps everything, so these speeds are 
 | Setting | Value |
 |---|---|
 | Skirt loops | 0 |
-| Brim type | **No brim** (switch to **Mouse ear** for a piece only if its corners lift) |
+| Brim type | **Outer brim only, 2 mm** (fits: 251 + 4 = 255 mm). Mouse ears in Bambu Studio are only printed where you place them with the brim-ears tool. |
 | Prime tower | Off |
 | Print sequence | By layer |
 | Spiral vase | Off |

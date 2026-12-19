@@ -12,6 +12,7 @@ post_arm_tip   = [-104.51, -15.51, 7.2, 2.9];
 post_lcd_top   = [62.50, 24.40, 6.2, -0.2];
 post_lcd_bottom= [4.60, -34.70, 6.2, -0.2];
 
-// Rubber button holes: [x, y, length, width, angle]
-button_upper = [-44.30, 13.10, 20.0, 12.1, 12.7];
-button_lower = [-35.70, -1.60, 20.0, 12.1, 13.0];
+// Rubber button holes: [x, y, length, width, angle, ridge top z]
+// ridge top z = lowest point of the face around the hole (from the scan); the ridge is level with it.
+button_upper = [-44.30, 13.10, 20.0, 12.1, 12.7, 22.08];
+button_lower = [-35.70, -1.60, 20.0, 12.1, 13.0, 22.00];

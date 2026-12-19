@@ -45,8 +45,11 @@ post_hole_depth = 10;
 button_clearance = 0.0;
 // Ridge inside each hole that the rubber clips onto: how far it sticks in, per side.
 button_ridge_w = 1.0;
-// Thickness of the ridge. It is the back part of the 2.4 mm skin, so it follows the cover's shape.
+// Thickness of the ridge. The ridge is flat; its top is level with the lowest point of the hole's
+// edge (the low side of the sloped face), measured per button in cover_data.scad.
 button_ridge_t = 1.0;
+// Move the ridge up (+) or down (-) from that height.
+button_ridge_offset = 0;
 // Wall of the guide ring around each button on the inside.
 button_ring_wall = 1.6;
 // Bottom of the guide ring (Z). The scan shows about 16.5.
@@ -115,15 +118,14 @@ module post_cut(p) { translate([p[0], p[1], p[3] - 1]) cylinder(d = post_hole_d,
 module button_hole(b) {
     button_place(b) translate([0, 0, -1]) linear_extrude(45) ellipse_2d(b[2] + 2 * button_clearance, b[3] + 2 * button_clearance);
 }
-skin_t = 2.4;   // top skin thickness the body mesh was built with
-// The ridge: the back `button_ridge_t` of the skin, inside the hole outline.
+// The ridge: a flat ring inside the hole, held by the guide ring wall around it.
 module button_ridge(b) {
     L = b[2] + 2 * button_clearance; W = b[3] + 2 * button_clearance;
+    top = b[5] + button_ridge_offset;
     intersection() {
-        button_place(b) translate([0, 0, -1]) linear_extrude(45)
+        button_place(b) translate([0, 0, top - button_ridge_t]) linear_extrude(button_ridge_t)
             difference() { ellipse_2d(L + 0.4, W + 0.4); ellipse_2d(L - 2 * button_ridge_w, W - 2 * button_ridge_w); }
-        body_mesh();
-        translate([0, 0, -(skin_t - button_ridge_t)]) body_mesh();
+        outer_mesh();
     }
 }
 module button_ring(b) {

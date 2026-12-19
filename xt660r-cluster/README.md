@@ -54,8 +54,9 @@ under the arm is at the bottom. (Early versions were mirrored; fixed.)
 - Top skin 2.4 mm, side walls 3.5 mm, side wall draft 2.3°.
 - Rim: 1.4 mm outer lip, 1.4 mm groove going 3.6 mm up, inner lip set back 2.1 mm (all adjustable in the [Rim] settings).
 - Window A opening: fitted to tape measurements (see `scan/README.md`).
-- Screw posts and buttons: from the inside scan. Button holes have a 1 mm ridge (the back 1 mm of the
-  skin) that the rubber clips onto. The indicator window has straight sides, no bevel.
+- Screw posts and buttons: from the inside scan. Button holes have a 1 mm ridge (1 mm in from the
+  hole outline), flat, its top level with the lowest point of the hole edge; the rubber clips onto it.
+  The indicator window has straight sides, no bevel.
 
 ## Not done yet
 

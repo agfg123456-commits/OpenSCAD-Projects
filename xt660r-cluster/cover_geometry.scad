@@ -15,3 +15,6 @@ win_a_frame = [[0.9999, 0.0000, -0.0124, -77.3770], [-0.0001, 1.0000, -0.0066, -
 joint_point = [-53.4835, -0.7029];
 joint_dir = [-0.6108, 0.7918];
 joint_arm_top_z = 21.351;
+// +1: the arm is to the left of joint_dir. Height of the body-side strip next to the slot.
+joint_arm_side = 1;
+joint_body_top_z = 21.960;

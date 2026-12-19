@@ -201,7 +201,12 @@ with open(f'{REPO}/cover_geometry.scad','w') as fh:
     fh.write('arm_top_poly = ['+', '.join(f(q) for q in loc)+'];\n')
     fh.write('win_a_frame = ['+', '.join(f(r) for r in Mw)+'];\n\n')
     fh.write('// Joint between the arm and the body: a point on it, its direction, and the arm-top height there\n')
+    # which side of the joint (in the slab's local +Y = left of joint_dir) the arm is on, and the body-side height
+    nl=np.array([-jt_r[1],jt_r[0]]); ac=C.mean(0)   # centre of the arm top (real frame)
+    arm_sign=1 if (ac-jc_r)@nl>0 else -1
+    pb=jc_r-nl*arm_sign*2.0; ii,jj=int((pb[1]-y0)/res),int((-pb[0]-x0)/res)
     fh.write(f'joint_point = {f(jc_r)};\njoint_dir = {f(jt_r)};\njoint_arm_top_z = {armtop_at_joint:.3f};\n')
+    fh.write(f'// +1: the arm is to the left of joint_dir. Height of the body-side strip next to the slot.\njoint_arm_side = {arm_sign};\njoint_body_top_z = {Hout[ii,jj]:.3f};\n')
 print('data written',round(time.time()-t0,1))
 
 # ---------------- finished body solids (real frame)

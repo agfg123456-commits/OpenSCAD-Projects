@@ -65,6 +65,8 @@ joint_gap_w = 1.2;
 joint_gap_depth = 4.0;
 // Wall around the slot on the inside (keeps it closed from the inside).
 joint_rib_wall = 1.2;
+// 45 degree chamfer on both top edges of the slot (0 = sharp).
+slot_edge_chamfer = 0.5;
 
 /* [Window A: indicator lens] */
 // Even border between the window and the edges of the arm's flat top.
@@ -133,7 +135,17 @@ slot_bottom = joint_arm_top_z - joint_gap_depth;
 module joint_rib() {
     intersection() { joint_slab(joint_gap_w + 2 * joint_rib_wall, slot_bottom - joint_rib_wall, 40); outer_mesh(); }
 }
-module joint_slot() { joint_slab(joint_gap_w, slot_bottom, 40); }
+module joint_slot() {
+    joint_slab(joint_gap_w, slot_bottom, 40);
+    // soften both lips: each side is chamfered from its own surface height
+    if (slot_edge_chamfer > 0)
+        for (side = [[joint_arm_side, joint_arm_top_z], [-joint_arm_side, joint_body_top_z]]) {
+            s = side[0]; zt = side[1]; c = slot_edge_chamfer; h = joint_gap_w / 2;
+            translate([joint_point[0], joint_point[1], 0]) rotate(atan2(joint_dir[1], joint_dir[0]))
+                rotate([90, 0, 90]) linear_extrude(300, center = true)
+                    polygon([[s * h, zt - c], [s * (h + c + 3), zt + 3], [s * h, zt + 3]]);
+        }
+}
 
 // ---------------------------------------------------------------- screw posts
 function post_tip(p) = p[4] ? rim_z + rim_inner_lip_setback : p[3];

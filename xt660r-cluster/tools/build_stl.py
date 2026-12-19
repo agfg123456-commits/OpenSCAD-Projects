@@ -75,6 +75,15 @@ def joint_slab(w, z0, z1):
 slot_bottom = G['joint_arm_top_z'] - g('joint_gap_depth')
 joint_rib = joint_slab(g('joint_gap_w') + 2 * g('joint_rib_wall'), slot_bottom - g('joint_rib_wall'), 40) ^ outer
 joint_slot = joint_slab(g('joint_gap_w'), slot_bottom, 40)
+if g('slot_edge_chamfer') > 0:
+    c, h = g('slot_edge_chamfer'), g('joint_gap_w') / 2
+    for sgn, zt in [(G['joint_arm_side'], G['joint_arm_top_z']), (-G['joint_arm_side'], G['joint_body_top_z'])]:
+        tri = mf.CrossSection([[[sgn * h, zt - c], [sgn * (h + c + 3), zt + 3], [sgn * h, zt + 3]]])
+        if sgn < 0:
+            tri = mf.CrossSection([[[sgn * h, zt - c], [sgn * h, zt + 3], [sgn * (h + c + 3), zt + 3]]])
+        w = (mf.Manifold.extrude(tri, 300).translate([0, 0, -150]).rotate([90, 0, 90])
+             .rotate([0, 0, ang]).translate([jp[0], jp[1], 0]))
+        joint_slot = joint_slot + w
 
 def post_tip(p):
     return g('rim_z') + g('rim_inner_lip_setback') if p[4] else p[3]

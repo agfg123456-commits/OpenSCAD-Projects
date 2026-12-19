@@ -15,6 +15,8 @@ cover from a compatible aftermarket cluster.
 | `scan/` | Cleaned scan references, measurements and drawings. |
 | `tools/` | Scripts that cleaned and aligned the scans and wrote `cover_data.scad`. |
 | `measurement-guide.html` | The photo and measurement guide. |
+| `prints/xt660r_test_slice.stl` | Ready-to-print test slice (rendered from the .scad with default settings). |
+| `prints/lens_a_outline.dxf` | Indicator acrylic outline (2 mm acrylic, 1.5 mm overlap). |
 
 ## Making the parts
 

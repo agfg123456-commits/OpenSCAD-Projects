@@ -89,7 +89,8 @@ module window_a_cut() {
     // even-width sloped border at the face
     in_window_frame() hull() {
         translate([0, 0, -window_chamfer]) linear_extrude(0.01) win_a_2d(0);
-        translate([0, 0, 0.5]) linear_extrude(0.01) win_a_2d(window_chamfer + 0.5);
+        // carried 3 mm above the face so no scan bumps are left floating
+        translate([0, 0, 3]) linear_extrude(0.01) win_a_2d(window_chamfer + 3);
     }
 }
 
@@ -97,7 +98,8 @@ module window_a_cut() {
 module post_add(p) {
     intersection() {
         translate([p[0], p[1], p[3]]) cylinder(d = p[2], h = 40);
-        union() { outer_mesh(); translate([p[0], p[1], p[3]]) cylinder(d = p[2] + 1, h = rim_z - p[3] + 0.01); }
+        // the part below the rim overlaps 1 mm into the body so the two always join
+        union() { outer_mesh(); translate([p[0], p[1], p[3]]) cylinder(d = p[2] + 1, h = rim_z - p[3] + 1); }
     }
 }
 module post_cut(p) { translate([p[0], p[1], p[3] - 1]) cylinder(d = post_hole_d, h = post_hole_depth + 1); }

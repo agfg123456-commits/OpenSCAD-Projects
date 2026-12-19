@@ -21,6 +21,7 @@ B = trimesh.load(os.path.join(src, 'bot_full_aligned4.stl'))
 v, f = fast_simplification.simplify(B.vertices, B.faces, target_reduction=1 - 200000 / len(B.faces))
 mirror_mesh(trimesh.Trimesh(v, f)).export(os.path.join(repo, 'scan/cover-inside-ref.stl'))
 # rim outline
+# rim outline is now written by body2.py (straight wall lines); keep the old pixel outline only as a fallback
 M = np.load(os.path.join(src, 'footprint.npy')); res = 0.25; x0, y0 = -80, -55
 c = max(measure.find_contours(np.pad(M, 1).astype(float), 0.5), key=len) - 1
 P = np.c_[x0 + (c[:, 1] + .5) * res, y0 + (c[:, 0] + .5) * res]; P[:, 0] *= -1

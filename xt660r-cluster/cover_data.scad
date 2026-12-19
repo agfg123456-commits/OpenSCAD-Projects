@@ -2,9 +2,9 @@
 // Frame: mm, seen from the front: the indicator arm points to -X (left), Z up, table at Z = 0.
 
 // Window A (indicator lens) opening at the face, in the window frame (u, v).
-win_a_poly = [[-19.2943, -10.0271], [-19.7968, -3.9632], [13.5374, 14.5755], [25.5538, -0.5852]];
+win_a_poly = [[-19.5456, -10.1017], [-19.5456, -3.8452], [13.5374, 14.5538], [25.5538, -0.6069]];
 // Window frame: origin on the face plane, Z along the face normal.
-win_a_frame = [[0.9999, 0.0000, -0.0115, -77.1886], [-0.0001, 1.0000, -0.0098, -6.9280], [0.0115, 0.0098, 0.9999, 21.0112], [0.0000, 0.0000, 0.0000, 1.0000]];
+win_a_frame = [[0.9999, 0.0000, -0.0115, -77.1886], [-0.0001, 1.0000, -0.0098, -6.9063], [0.0115, 0.0098, 0.9999, 21.0114], [0.0000, 0.0000, 0.0000, 1.0000]];
 
 // Screw posts: [x, y, outer diameter, tip z]
 post_logo_side = [-29.00, 22.50, 6.2, -0.2];

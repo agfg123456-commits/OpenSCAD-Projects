@@ -11,6 +11,13 @@ W = np.load(os.path.join(src, 'win_final.npy'))[::-1].copy()   # window corners 
 W[:, 0] *= -1
 a, b, c = np.load(os.path.join(src, 'win_plane.npy'))     # face plane z = a x + b y + c
 a = -a
+# The narrow end (corners 0 and 1) is a straight vertical line seen from the front:
+# keep its average X and slide both corners along their long edges to meet it.
+xm = W[:2, 0].mean()
+def on_x(p, q, x):   # point on line p-q with the given X
+    t = (x - p[0]) / (q[0] - p[0]); return p + t * (q - p)
+W[1] = on_x(W[1], W[2], xm)
+W[0] = on_x(W[0], W[3], xm)
 tip = np.load(os.path.join(src, 'tip_post.npy')).copy(); tip[0] *= -1
 
 n = np.array([-a, -b, 1.0]); n /= np.linalg.norm(n)

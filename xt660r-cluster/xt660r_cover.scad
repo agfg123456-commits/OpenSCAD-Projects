@@ -1,9 +1,10 @@
 // XT660R instrument cluster: replacement top cover
 //
-// The cover body is rebuilt from 3D scans of the cluster cover
-// (meshes/cover_body*.stl: flat panels snapped to fitted planes, even wall inside).
-// Everything that has to fit is added here as adjustable features:
-// screw posts, rubber button holes, and window A (the indicator lens) with its lens pocket.
+// The cover is rebuilt from 3D scans of the cluster cover. The top surface is made only of the flat
+// panels measured from the scan (meshes/roof_*.stl: every flat area exactly planar); the walls come
+// from a straight-line outline with the moulding draft (cover_geometry.scad). Everything that has to
+// fit is an adjustable feature here: rim groove, screw posts, rubber button holes, the slot between
+// the arm and the body, and window A (the indicator lens) with its lens pocket.
 //
 // Render with part = "test_slice" first: the arm and button area with two screw posts,
 // to check the fit on the cluster's bottom half before printing the whole cover.
@@ -12,13 +13,13 @@
 // A recent OpenSCAD (2024 or newer, Manifold backend) renders this in seconds.
 
 include <cover_data.scad>
-include <cover_outline.scad>
+include <cover_geometry.scad>
 
 /* [What to make] */
 // test_slice: arm + buttons + 2 posts.  full: whole cover.  lens_a: 2D outline of the indicator acrylic (export as DXF/SVG).
 part = "test_slice"; // [test_slice, full, lens_a]
 // The test slice keeps the arm side: everything left of X = -slice_x.
-slice_x = 22;
+slice_x = 25;
 
 /* [Rim] */
 // Height of the rim face (the edge that sits on the bottom half). The meshes were built with 2.9.
@@ -55,7 +56,17 @@ button_ring_wall = 1.6;
 // Bottom of the guide ring (Z). The scan shows about 16.5.
 button_ring_bottom_z = 16.5;
 
+/* [Slot between the arm and the body] */
+// Width of the slot.
+joint_gap_w = 1.2;
+// Depth of the slot, down from the arm's top face.
+joint_gap_depth = 4.0;
+// Wall around the slot on the inside (keeps it closed from the inside).
+joint_rib_wall = 1.2;
+
 /* [Window A: indicator lens] */
+// Even border between the window and the edges of the arm's flat top.
+window_border = 2.8;
 // Acrylic thickness.
 lens_t = 2.0;
 // How far the acrylic reaches past the opening on every side (rests on the ledge).
@@ -71,13 +82,16 @@ pocket_lip = 0.6;
 
 $fn = 64;
 
-// ---------------------------------------------------------------- meshes
+// ---------------------------------------------------------------- cover body
+// Built by tools/geom.py: walls from the straight-line outline (with draft) capped by the top
+// surface made of the scanned flat panels, and the same moved in by the wall thickness for the inside.
 module body_mesh()  { if (part == "test_slice") import("meshes/cover_body_slice.stl");  else import("meshes/cover_body.stl"); }
 module outer_mesh() { if (part == "test_slice") import("meshes/cover_outer_slice.stl"); else import("meshes/cover_outer.stl"); }
 
 // ---------------------------------------------------------------- helpers
 module in_window_frame() { multmatrix(win_a_frame) children(); }
-module win_a_2d(grow = 0) { offset(delta = grow) polygon(win_a_poly); }
+// Window A: the arm's flat top shrunk by an even border, so every window edge follows an arm edge.
+module win_a_2d(grow = 0) { offset(delta = grow - window_border) polygon(arm_top_poly); }
 // A prism of the window outline grown by `grow`, from w0 to w1 along the face normal.
 module win_a_prism(grow, w0, w1) {
     in_window_frame() translate([0, 0, w0]) linear_extrude(w1 - w0) win_a_2d(grow);
@@ -103,6 +117,17 @@ module window_a_cut() {
     // opening through the front wall: straight sides, no bevel
     win_a_prism(0, -front_wall - 0.01, 3);
 }
+
+// ---------------------------------------------------------------- slot between arm and body
+module joint_slab(w, z0, z1) {
+    translate([joint_point[0], joint_point[1], z0]) rotate(atan2(joint_dir[1], joint_dir[0]))
+        translate([-150, -w / 2, 0]) cube([300, w, z1 - z0]);
+}
+slot_bottom = joint_arm_top_z - joint_gap_depth;
+module joint_rib() {
+    intersection() { joint_slab(joint_gap_w + 2 * joint_rib_wall, slot_bottom - joint_rib_wall, 40); outer_mesh(); }
+}
+module joint_slot() { joint_slab(joint_gap_w, slot_bottom, 40); }
 
 // ---------------------------------------------------------------- screw posts
 module post_add(p) {
@@ -155,6 +180,7 @@ module cover() {
         union() {
             difference() { body_mesh(); rim_cut(); }   // posts are added after, so the rim cut leaves them whole
             window_a_add();
+            joint_rib();
             button_ring(button_upper);
             button_ring(button_lower);
             post_add(post_logo_side);
@@ -162,6 +188,7 @@ module cover() {
             if (part != "test_slice") { post_add(post_lcd_top); post_add(post_lcd_bottom); }
         }
         window_a_cut();
+        joint_slot();
         button_hole(button_upper);
         button_hole(button_lower);
         post_cut(post_logo_side);

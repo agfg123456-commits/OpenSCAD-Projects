@@ -18,12 +18,12 @@ Measured from the aligned pair:
 
 ## Window A (indicator lens opening)
 
-Front opening, a 4-sided shape fitted to the scan (area 354 mm², scanned hole 356 mm²).
+The opening at the face, scaled so the narrow end matches the 9/32 in (7.1 mm) tape measurement.
+This is the four-edge fit of the scanned hole, grown 2.2 mm all round. The scanner read the hole about 2 mm small along each edge.
 Corners in the scan frame (x, y):
-bottom-left (53.83, -6.49), top-left (63.60, 5.84), tip-top (95.87, -12.10), tip-bottom (95.61, -15.28).
+left-bottom (49.86, -7.92), left-top (63.03, 8.70), tip-top (98.20, -10.85), tip-bottom (97.61, -17.97).
 
-Edges: left end 15.7, top 36.9, tip 3.2, bottom 42.7 mm.
+Edges: left end 21.2, top 40.2, narrow end 7.1, bottom 48.8 mm.
 
-Border: a sloped strip about 2.1 mm wide (1.6 to 2.7 mm), measured at the undamaged narrow tip end.
-The edge on the button side was damaged when the old lens came out. Design the border at a uniform 2.1 mm all round.
+The edge on the button side was damaged when the old lens came out. The narrow end is undamaged and is the reference.
 See `window-a-outline.png`.

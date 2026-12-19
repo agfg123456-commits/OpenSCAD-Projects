@@ -1,0 +1,149 @@
+// XT660R instrument cluster: replacement top cover
+//
+// The cover body is rebuilt from 3D scans of the cluster cover
+// (meshes/cover_body*.stl: flat panels snapped to fitted planes, even wall inside).
+// Everything that has to fit is added here as adjustable features:
+// screw posts, rubber button holes, and window A (the indicator lens) with its lens pocket.
+//
+// Render with part = "test_slice" first: the arm and button area with two screw posts,
+// to check the fit on the cluster's bottom half before printing the whole cover.
+//
+// Units: mm. Frame: X along the cover (the arm points to +X), Z up, table at Z = 0.
+// A recent OpenSCAD (2024 or newer, Manifold backend) renders this in seconds.
+
+include <cover_data.scad>
+
+/* [What to make] */
+// test_slice: arm + buttons + 2 posts.  full: whole cover.  lens_a: 2D outline of the indicator acrylic (export as DXF/SVG).
+part = "test_slice"; // [test_slice, full, lens_a]
+// The test slice keeps everything at or beyond this X.
+slice_x = 22;
+
+/* [Rim] */
+// Height of the rim face (the edge that sits on the bottom half). The meshes were built with 2.9.
+rim_z = 2.9;
+
+/* [Screw posts] */
+// Screw hole diameter. 2.5 suits an M3 self-tapping screw in PETG. Use 2.2 for M2.6.
+post_hole_d = 2.5;
+// How deep the screw hole goes into the post.
+post_hole_depth = 10;
+
+/* [Rubber buttons] */
+// Extra room around the rubber button, per side.
+button_clearance = 0.0;
+// Wall of the guide ring around each button on the inside.
+button_ring_wall = 1.6;
+// Bottom of the guide ring (Z). The scan shows about 16.5.
+button_ring_bottom_z = 16.5;
+
+/* [Window A: indicator lens] */
+// Acrylic thickness.
+lens_t = 2.0;
+// How far the acrylic reaches past the opening on every side (rests on the ledge).
+lens_ledge = 1.5;
+// Gap between the acrylic and the pocket wall, per side.
+lens_clearance = 0.15;
+// Plastic between the cover face and the acrylic.
+front_wall = 1.6;
+// Sloped edge on the opening at the face (the even-width border).
+window_chamfer = 0.8;
+// Wall around the acrylic pocket on the inside.
+pocket_wall = 1.6;
+// How far the pocket wall reaches below the back of the acrylic (glue / retention).
+pocket_lip = 0.6;
+
+$fn = 64;
+
+// ---------------------------------------------------------------- meshes
+module body_mesh()  { if (part == "test_slice") import("meshes/cover_body_slice.stl");  else import("meshes/cover_body.stl"); }
+module outer_mesh() { if (part == "test_slice") import("meshes/cover_outer_slice.stl"); else import("meshes/cover_outer.stl"); }
+
+// ---------------------------------------------------------------- helpers
+module in_window_frame() { multmatrix(win_a_frame) children(); }
+module win_a_2d(grow = 0) { offset(delta = grow) polygon(win_a_poly); }
+// A prism of the window outline grown by `grow`, from w0 to w1 along the face normal.
+module win_a_prism(grow, w0, w1) {
+    in_window_frame() translate([0, 0, w0]) linear_extrude(w1 - w0) win_a_2d(grow);
+}
+module ellipse_2d(len, wid) { scale([len / 2, wid / 2]) circle(1); }
+module button_place(b) { translate([b[0], b[1], 0]) rotate(b[4]) children(); }
+
+// ---------------------------------------------------------------- window A
+pocket_grow = lens_ledge + lens_clearance;
+pocket_bottom_w = -(front_wall + lens_t + pocket_lip);
+
+// Material added around the window: a solid block that gives the acrylic a flat seat,
+// kept inside the cover's outer shape.
+module window_a_add() {
+    intersection() {
+        win_a_prism(pocket_grow + pocket_wall, pocket_bottom_w, 0);
+        outer_mesh();
+    }
+}
+module window_a_cut() {
+    // pocket for the acrylic, open toward the inside
+    win_a_prism(pocket_grow, pocket_bottom_w - 1, -front_wall);
+    // opening through the front wall
+    win_a_prism(0, -front_wall - 0.01, 1);
+    // even-width sloped border at the face
+    in_window_frame() hull() {
+        translate([0, 0, -window_chamfer]) linear_extrude(0.01) win_a_2d(0);
+        translate([0, 0, 0.5]) linear_extrude(0.01) win_a_2d(window_chamfer + 0.5);
+    }
+}
+
+// ---------------------------------------------------------------- screw posts
+module post_add(p) {
+    intersection() {
+        translate([p[0], p[1], p[3]]) cylinder(d = p[2], h = 40);
+        union() { outer_mesh(); translate([p[0], p[1], p[3]]) cylinder(d = p[2] + 1, h = rim_z - p[3] + 0.01); }
+    }
+}
+module post_cut(p) { translate([p[0], p[1], p[3] - 1]) cylinder(d = post_hole_d, h = post_hole_depth + 1); }
+
+// ---------------------------------------------------------------- buttons
+module button_hole(b) {
+    button_place(b) translate([0, 0, -1]) linear_extrude(40) ellipse_2d(b[2] + 2 * button_clearance, b[3] + 2 * button_clearance);
+}
+module button_ring(b) {
+    intersection() {
+        button_place(b) translate([0, 0, button_ring_bottom_z])
+            linear_extrude(30) ellipse_2d(b[2] + 2 * (button_clearance + button_ring_wall), b[3] + 2 * (button_clearance + button_ring_wall));
+        outer_mesh();
+    }
+}
+
+// ---------------------------------------------------------------- assembly
+
+module cover() {
+    difference() {
+        union() {
+            body_mesh();
+            window_a_add();
+            button_ring(button_upper);
+            button_ring(button_lower);
+            post_add(post_logo_side);
+            post_add(post_arm_tip);
+            if (part != "test_slice") { post_add(post_lcd_top); post_add(post_lcd_bottom); }
+        }
+        window_a_cut();
+        button_hole(button_upper);
+        button_hole(button_lower);
+        post_cut(post_logo_side);
+        post_cut(post_arm_tip);
+        if (part != "test_slice") { post_cut(post_lcd_top); post_cut(post_lcd_bottom); }
+    }
+}
+
+if (part == "lens_a") {
+    // Indicator acrylic outline, flat, for laser cutting (export as DXF or SVG).
+    win_a_2d(lens_ledge);
+} else if (part == "test_slice") {
+    intersection() {
+        cover();
+        translate([slice_x, -70, -10]) cube([120, 140, 50]);
+    }
+} else {
+    cover();
+}

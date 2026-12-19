@@ -2,7 +2,7 @@ import trimesh,numpy as np,time
 from scipy import ndimage
 from skimage import measure
 t0=time.time()
-RIM=2.9; T_TOP=2.4; T_SIDE=2.6; DRAFT=np.tan(np.radians(2.3)); res=0.25; x0,y0=-80,-55
+RIM=2.9; T_TOP=2.4; T_SIDE=3.5; REB_H=2.25; REB_LIP=1.4; DRAFT=np.tan(np.radians(2.3)); res=0.25; x0,y0=-80,-55
 A=trimesh.load('top_clean.stl',process=False);A.merge_vertices()
 M=np.load('footprint.npy'); Hh,W=M.shape
 V=A.vertices[A.vertices[:,2]>4.0]; N=A.vertex_normals[A.vertices[:,2]>4.0]

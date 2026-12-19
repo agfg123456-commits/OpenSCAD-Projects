@@ -8,6 +8,7 @@ cover from a compatible aftermarket cluster.
 | File | What it is |
 |---|---|
 | `xt660r_cover.scad` | The model. Settings at the top: which part to make, rim, screw posts, buttons, lens pocket. |
+| `cover_outline.scad` | Outline of the cover at the rim, used for the rim groove. Generated. |
 | `cover_data.scad` | Geometry measured from the scans (window outline, posts, buttons). Generated, don't edit by hand. |
 | `meshes/cover_body.stl` | The cleaned, hollow cover body rebuilt from the scans (whole cover). |
 | `meshes/cover_outer.stl` | The same outer shape, filled solid. Keeps added features inside the cover. |
@@ -45,7 +46,8 @@ seconds. Version 2021 works but takes several minutes.
 ## What's measured, and from where
 
 - Cover height (rim to top face): about 24.5 mm. Tape measure 15/16 in.
-- Top skin 2.4 mm, side walls 2.6 mm, side wall draft 2.3°.
+- Top skin 2.4 mm, side walls 3.5 mm, side wall draft 2.3°.
+- Rim: 1.4 mm outer lip, 1.4 mm groove going 3.6 mm up, inner lip set back 2.1 mm (all adjustable in the [Rim] settings).
 - Window A opening: fitted to tape measurements (see `scan/README.md`).
 - Screw posts and buttons: from the inside scan.
 

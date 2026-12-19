@@ -12,6 +12,7 @@
 // A recent OpenSCAD (2024 or newer, Manifold backend) renders this in seconds.
 
 include <cover_data.scad>
+include <cover_outline.scad>
 
 /* [What to make] */
 // test_slice: arm + buttons + 2 posts.  full: whole cover.  lens_a: 2D outline of the indicator acrylic (export as DXF/SVG).
@@ -22,6 +23,16 @@ slice_x = 22;
 /* [Rim] */
 // Height of the rim face (the edge that sits on the bottom half). The meshes were built with 2.9.
 rim_z = 2.9;
+// Rim profile, measured in from the outside edge (the walls are 3.5 mm thick):
+//   outer lip (full height) | groove | inner lip (shorter) | inside
+// Width of the outer lip.
+rim_outer_lip = 1.4;
+// Width of the groove between the two lips.
+rim_groove_w = 1.4;
+// How far the groove goes up into the wall, from the rim face.
+rim_groove_depth = 3.6;
+// How far the inner lip sits back (up) from the rim face.
+rim_inner_lip_setback = 2.1;
 
 /* [Screw posts] */
 // Screw hole diameter. 2.5 suits an M3 self-tapping screw in PETG. Use 2.2 for M2.6.
@@ -116,12 +127,23 @@ module button_ring(b) {
     }
 }
 
+// ---------------------------------------------------------------- rim (groove and inner lip)
+module outline_2d(inset) { offset(delta = -inset) polygon(cover_outline); }
+module rim_cut() {
+    // groove between the outer and inner lip
+    translate([0, 0, rim_z - 1]) linear_extrude(rim_groove_depth + 1)
+        difference() { outline_2d(rim_outer_lip); outline_2d(rim_outer_lip + rim_groove_w); }
+    // inner lip sits back from the rim face
+    translate([0, 0, rim_z - 1]) linear_extrude(rim_inner_lip_setback + 1)
+        outline_2d(rim_outer_lip + rim_groove_w);
+}
+
 // ---------------------------------------------------------------- assembly
 
 module cover() {
     difference() {
         union() {
-            body_mesh();
+            difference() { body_mesh(); rim_cut(); }   // posts are added after, so the rim cut leaves them whole
             window_a_add();
             button_ring(button_upper);
             button_ring(button_lower);

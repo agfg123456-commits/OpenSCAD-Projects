@@ -36,25 +36,27 @@ rim_groove_depth = 3.6;
 rim_inner_lip_setback = 2.1;
 
 /* [Screw posts] */
+// Thickness of the rib that ties a post to the nearest wall.
+post_rib_t = 1.2;
 // Screw hole diameter. 2.5 suits an M3 self-tapping screw in PETG. Use 2.2 for M2.6.
 post_hole_d = 2.5;
 // How deep the screw hole goes into the post.
 post_hole_depth = 10;
 
 /* [Rubber buttons] */
-// Extra room around the rubber button, per side.
-button_clearance = 0.0;
+// Room between the rubber button and the hole, per side.
+button_clearance = 0.25;
 // Ridge inside each hole that the rubber clips onto: how far it sticks in, per side.
 button_ridge_w = 1.0;
 // Thickness of the ridge. The ridge is flat; its top is level with the lowest point of the hole's
 // edge (the low side of the sloped face), measured per button in cover_data.scad.
-button_ridge_t = 1.0;
+button_ridge_t = 2.0;
 // Move the ridge up (+) or down (-) from that height.
 button_ridge_offset = 0;
 // Wall of the guide ring around each button on the inside.
 button_ring_wall = 1.6;
-// Bottom of the guide ring (Z). The scan shows about 16.5.
-button_ring_bottom_z = 16.5;
+// Bottom of the guide ring (Z). Test print: 16.5 was 1-1.5 mm too deep.
+button_ring_bottom_z = 17.75;
 
 /* [Slot between the arm and the body] */
 // Width of the slot.
@@ -96,7 +98,11 @@ module win_a_2d(grow = 0) { offset(delta = grow - window_border) polygon(arm_top
 module win_a_prism(grow, w0, w1) {
     in_window_frame() translate([0, 0, w0]) linear_extrude(w1 - w0) win_a_2d(grow);
 }
-module ellipse_2d(len, wid) { scale([len / 2, wid / 2]) circle(1); }
+// Oval with adjustable squareness: n = 2 is an ellipse, higher n is closer to a rounded rectangle.
+module oval_2d(len, wid, n = 2) {
+    polygon([for (i = [0 : $fn - 1]) let (t = 360 * i / $fn)
+        [len / 2 * sign(cos(t)) * pow(abs(cos(t)), 2 / n), wid / 2 * sign(sin(t)) * pow(abs(sin(t)), 2 / n)]]);
+}
 module button_place(b) { translate([b[0], b[1], 0]) rotate(b[4]) children(); }
 
 // ---------------------------------------------------------------- window A
@@ -130,43 +136,57 @@ module joint_rib() {
 module joint_slot() { joint_slab(joint_gap_w, slot_bottom, 40); }
 
 // ---------------------------------------------------------------- screw posts
+function post_tip(p) = p[4] ? rim_z + rim_inner_lip_setback : p[3];
 module post_add(p) {
+    tip = post_tip(p);
     intersection() {
-        translate([p[0], p[1], p[3]]) cylinder(d = p[2], h = 40);
+        translate([p[0], p[1], tip]) cylinder(d = p[2], h = 40);
         // the part below the rim overlaps 1 mm into the body so the two always join
-        union() { outer_mesh(); translate([p[0], p[1], p[3]]) cylinder(d = p[2] + 1, h = rim_z - p[3] + 1); }
+        union() { outer_mesh(); translate([p[0], p[1], tip]) cylinder(d = p[2] + 1, h = max(0, rim_z - tip) + 1); }
+    }
+    // rib from the post to the nearest inside wall (kept above the rim's inner lip)
+    if (!is_undef(p[5])) intersection() {
+        dx = p[5] - p[0]; dy = p[6] - p[1]; len = sqrt(dx * dx + dy * dy);
+        rib_bottom = rim_z + rim_inner_lip_setback;
+        translate([p[0], p[1], rib_bottom]) rotate(atan2(dy, dx))
+            translate([0, -post_rib_t / 2, 0]) cube([len + 1.5, post_rib_t, 40]);
+        outer_mesh();
     }
 }
-module post_cut(p) { translate([p[0], p[1], p[3] - 1]) cylinder(d = post_hole_d, h = post_hole_depth + 1); }
+module post_cut(p) { translate([p[0], p[1], post_tip(p) - 1]) cylinder(d = post_hole_d, h = post_hole_depth + 1); }
 
 // ---------------------------------------------------------------- buttons
+// b = [x, y, rubber length, rubber width, angle, ridge top z, squareness]
 module button_hole(b) {
-    button_place(b) translate([0, 0, -1]) linear_extrude(45) ellipse_2d(b[2] + 2 * button_clearance, b[3] + 2 * button_clearance);
+    button_place(b) translate([0, 0, -1]) linear_extrude(45) oval_2d(b[2] + 2 * button_clearance, b[3] + 2 * button_clearance, b[6]);
 }
-// The ridge: a flat ring inside the hole, held by the guide ring wall around it.
+// The ridge the rubber clips onto: a flat ring inside the hole, held by the guide ring wall around it.
 module button_ridge(b) {
     L = b[2] + 2 * button_clearance; W = b[3] + 2 * button_clearance;
     top = b[5] + button_ridge_offset;
     intersection() {
         button_place(b) translate([0, 0, top - button_ridge_t]) linear_extrude(button_ridge_t)
-            difference() { ellipse_2d(L + 0.4, W + 0.4); ellipse_2d(L - 2 * button_ridge_w, W - 2 * button_ridge_w); }
+            difference() { oval_2d(L + 0.4, W + 0.4, b[6]); oval_2d(L - 2 * button_ridge_w, W - 2 * button_ridge_w, b[6]); }
         outer_mesh();
     }
 }
 module button_ring(b) {
+    L = b[2] + 2 * (button_clearance + button_ring_wall); W = b[3] + 2 * (button_clearance + button_ring_wall);
     intersection() {
-        button_place(b) translate([0, 0, button_ring_bottom_z])
-            linear_extrude(30) ellipse_2d(b[2] + 2 * (button_clearance + button_ring_wall), b[3] + 2 * (button_clearance + button_ring_wall));
+        button_place(b) translate([0, 0, button_ring_bottom_z]) linear_extrude(30) oval_2d(L, W, b[6]);
         outer_mesh();
     }
 }
 
 // ---------------------------------------------------------------- rim (groove and inner lip)
 module outline_2d(inset) { offset(delta = -inset) polygon(cover_outline); }
-module rim_cut() {
-    // groove between the outer and inner lip
+module rim_groove() {
     translate([0, 0, rim_z - 1]) linear_extrude(rim_groove_depth + 1)
         difference() { outline_2d(rim_outer_lip); outline_2d(rim_outer_lip + rim_groove_w); }
+}
+module rim_cut() {
+    // groove between the outer and inner lip
+    rim_groove();
     // inner lip sits back from the rim face
     translate([0, 0, rim_z - 1]) linear_extrude(rim_inner_lip_setback + 1)
         outline_2d(rim_outer_lip + rim_groove_w);
@@ -189,6 +209,7 @@ module cover() {
         }
         window_a_cut();
         joint_slot();
+        rim_groove();            // keeps posts and ribs out of the groove the bottom half slots into
         button_hole(button_upper);
         button_hole(button_lower);
         post_cut(post_logo_side);

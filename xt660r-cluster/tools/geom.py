@@ -75,6 +75,8 @@ def surface(offset):
             # an edge bevel always meets the panel inside it at a ridge
             ea,eb=a_ in EDGE,b_ in EDGE
             if ea!=eb: convex=True
+            # the bottom-left bevel does not cut into the joint stretch (scan: smooth strip -> ramp)
+            if {a_,b_}=={i_b6,ZONE}: convex=False
             PAIRS[(a_,b_)]='convex' if convex else 'concave'
             Hs[band]=(np.minimum if convex else np.maximum)(Hs[band],np.where(bi,S[b_],S[a_])[band])
     GROUPS['G']=G_; GROUPS['keys']=keys

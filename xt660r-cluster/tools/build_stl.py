@@ -22,7 +22,7 @@ def scad_values(path):
         if not m:
             continue
         try:
-            env[m.group(1)] = eval(m.group(2).replace('true', 'True').replace('false', 'False'), {}, env)
+            env[m.group(1)] = eval(m.group(2).replace('true', 'True').replace('false', 'False').replace('undef', 'None'), {}, env)
         except Exception:
             pass
     return env
@@ -76,33 +76,46 @@ slot_bottom = G['joint_arm_top_z'] - g('joint_gap_depth')
 joint_rib = joint_slab(g('joint_gap_w') + 2 * g('joint_rib_wall'), slot_bottom - g('joint_rib_wall'), 40) ^ outer
 joint_slot = joint_slab(g('joint_gap_w'), slot_bottom, 40)
 
+def post_tip(p):
+    return g('rim_z') + g('rim_inner_lip_setback') if p[4] else p[3]
 def post_add(p):
-    return cyl(p[0], p[1], p[3], p[2], 40) ^ (outer + cyl(p[0], p[1], p[3], p[2] + 1, g('rim_z') - p[3] + 1))
+    tip = post_tip(p)
+    m = cyl(p[0], p[1], tip, p[2], 40) ^ (outer + cyl(p[0], p[1], tip, p[2] + 1, max(0, g('rim_z') - tip) + 1))
+    if p[5] is not None:
+        dx, dy = p[5] - p[0], p[6] - p[1]; ln = float(np.hypot(dx, dy)); t = g('post_rib_t')
+        rb = g('rim_z') + g('rim_inner_lip_setback')
+        rib = (mf.Manifold.cube([ln + 1.5, t, 40]).translate([0, -t / 2, 0])
+               .rotate([0, 0, float(np.degrees(np.arctan2(dy, dx)))]).translate([p[0], p[1], rb]))
+        m = m + (rib ^ outer)
+    return m
 def post_cut(p):
-    return cyl(p[0], p[1], p[3] - 1, g('post_hole_d'), g('post_hole_depth') + 1)
+    return cyl(p[0], p[1], post_tip(p) - 1, g('post_hole_d'), g('post_hole_depth') + 1)
 
-def ellipse(L, W):
-    return mf.CrossSection.circle(1, FN).scale([L / 2, W / 2])
+def oval(L, W, n=2.0):
+    t = np.radians(np.arange(FN) * 360.0 / FN)
+    c, s_ = np.cos(t), np.sin(t)
+    pts = np.c_[L / 2 * np.sign(c) * np.abs(c) ** (2 / n), W / 2 * np.sign(s_) * np.abs(s_) ** (2 / n)]
+    return mf.CrossSection([pts.tolist()])
 def place(c, b):
     return c.rotate(b[4]).translate([b[0], b[1]])
 bc = g('button_clearance')
 def button_hole(b):
-    return extrude(place(ellipse(b[2] + 2 * bc, b[3] + 2 * bc), b), -1, 45)
+    return extrude(place(oval(b[2] + 2 * bc, b[3] + 2 * bc, b[6]), b), -1, 45)
 def button_ridge(b):
     L, W = b[2] + 2 * bc, b[3] + 2 * bc
     top = b[5] + g('button_ridge_offset')
-    ring = ellipse(L + 0.4, W + 0.4) - ellipse(L - 2 * g('button_ridge_w'), W - 2 * g('button_ridge_w'))
+    ring = oval(L + 0.4, W + 0.4, b[6]) - oval(L - 2 * g('button_ridge_w'), W - 2 * g('button_ridge_w'), b[6])
     return extrude(place(ring, b), top - g('button_ridge_t'), g('button_ridge_t')) ^ outer
 def button_ring(b):
     rw = g('button_ring_wall')
-    return extrude(place(ellipse(b[2] + 2 * (bc + rw), b[3] + 2 * (bc + rw)), b), g('button_ring_bottom_z'), 30) ^ outer
+    return extrude(place(oval(b[2] + 2 * (bc + rw), b[3] + 2 * (bc + rw), b[6]), b), g('button_ring_bottom_z'), 30) ^ outer
 
 outline = cs(G['cover_outline'])
 def outline_2d(inset):
     return offset(outline, -inset)
 lip, gw = g('rim_outer_lip'), g('rim_groove_w')
-rim_cut = (extrude(outline_2d(lip) - outline_2d(lip + gw), g('rim_z') - 1, g('rim_groove_depth') + 1)
-           + extrude(outline_2d(lip + gw), g('rim_z') - 1, g('rim_inner_lip_setback') + 1))
+rim_groove = extrude(outline_2d(lip) - outline_2d(lip + gw), g('rim_z') - 1, g('rim_groove_depth') + 1)
+rim_cut = rim_groove + extrude(outline_2d(lip + gw), g('rim_z') - 1, g('rim_inner_lip_setback') + 1)
 
 bu, bl = D['button_upper'], D['button_lower']
 posts = [D['post_logo_side'], D['post_arm_tip']]
@@ -112,7 +125,7 @@ if part != 'test_slice':
 add = (body_mesh - rim_cut) + window_a_add + joint_rib + button_ring(bu) + button_ring(bl)
 for p in posts:
     add = add + post_add(p)
-cut = window_a_cut + joint_slot + button_hole(bu) + button_hole(bl)
+cut = window_a_cut + joint_slot + rim_groove + button_hole(bu) + button_hole(bl)
 for p in posts:
     cut = cut + post_cut(p)
 cover = (add - cut) + button_ridge(bu) + button_ridge(bl)

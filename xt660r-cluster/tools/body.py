@@ -25,6 +25,14 @@ idx=ndimage.distance_transform_edt(~valid,return_distances=False,return_indices=
 Hf=Hc[idx[0],idx[1]]
 # light smoothing only on non-snapped cells
 Hs=ndimage.gaussian_filter(Hf,1.2); H=np.where(snapped,Hf,Hs)
+# flatten the arm face around window A (scan shows chips/damage there): cells near the window
+# that are within 1.5 mm of the window face plane are set exactly onto it
+import shapely.geometry as sg, shapely
+Wq=np.load('win_final.npy'); wa,wb,wc=np.load('win_plane.npy')
+zone=shapely.contains_xy(sg.Polygon(Wq).buffer(3.0),gx,gy)
+zpl=wa*gx+wb*gy+wc
+fix=zone&(np.abs(H-zpl)<1.5)
+H[fix]=zpl[fix]; print('window face cells flattened',int(fix.sum()))
 H[~M]=RIM-5
 # inner ceiling: ball erosion
 r=int(np.ceil(T_TOP/res)); yy,xx=np.mgrid[-r:r+1,-r:r+1]*res; dd=np.hypot(xx,yy); fp=dd<=T_TOP

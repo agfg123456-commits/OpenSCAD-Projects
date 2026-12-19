@@ -8,7 +8,7 @@
 // Render with part = "test_slice" first: the arm and button area with two screw posts,
 // to check the fit on the cluster's bottom half before printing the whole cover.
 //
-// Units: mm. Frame: X along the cover (the arm points to +X), Z up, table at Z = 0.
+// Units: mm. Frame, seen from the front: the indicator arm points to -X (left), Z up, table at Z = 0.
 // A recent OpenSCAD (2024 or newer, Manifold backend) renders this in seconds.
 
 include <cover_data.scad>
@@ -17,7 +17,7 @@ include <cover_outline.scad>
 /* [What to make] */
 // test_slice: arm + buttons + 2 posts.  full: whole cover.  lens_a: 2D outline of the indicator acrylic (export as DXF/SVG).
 part = "test_slice"; // [test_slice, full, lens_a]
-// The test slice keeps everything at or beyond this X.
+// The test slice keeps the arm side: everything left of X = -slice_x.
 slice_x = 22;
 
 /* [Rim] */
@@ -43,6 +43,10 @@ post_hole_depth = 10;
 /* [Rubber buttons] */
 // Extra room around the rubber button, per side.
 button_clearance = 0.0;
+// Ridge inside each hole that the rubber clips onto: how far it sticks in, per side.
+button_ridge_w = 1.0;
+// Thickness of the ridge. It is the back part of the 2.4 mm skin, so it follows the cover's shape.
+button_ridge_t = 1.0;
 // Wall of the guide ring around each button on the inside.
 button_ring_wall = 1.6;
 // Bottom of the guide ring (Z). The scan shows about 16.5.
@@ -57,8 +61,6 @@ lens_ledge = 1.5;
 lens_clearance = 0.15;
 // Plastic between the cover face and the acrylic.
 front_wall = 1.6;
-// Sloped edge on the opening at the face (the even-width border).
-window_chamfer = 0.8;
 // Wall around the acrylic pocket on the inside.
 pocket_wall = 1.6;
 // How far the pocket wall reaches below the back of the acrylic (glue / retention).
@@ -95,14 +97,8 @@ module window_a_add() {
 module window_a_cut() {
     // pocket for the acrylic, open toward the inside
     win_a_prism(pocket_grow, pocket_bottom_w - 1, -front_wall);
-    // opening through the front wall
-    win_a_prism(0, -front_wall - 0.01, 1);
-    // even-width sloped border at the face
-    in_window_frame() hull() {
-        translate([0, 0, -window_chamfer]) linear_extrude(0.01) win_a_2d(0);
-        // carried 3 mm above the face so no scan bumps are left floating
-        translate([0, 0, 3]) linear_extrude(0.01) win_a_2d(window_chamfer + 3);
-    }
+    // opening through the front wall: straight sides, no bevel
+    win_a_prism(0, -front_wall - 0.01, 3);
 }
 
 // ---------------------------------------------------------------- screw posts
@@ -117,7 +113,18 @@ module post_cut(p) { translate([p[0], p[1], p[3] - 1]) cylinder(d = post_hole_d,
 
 // ---------------------------------------------------------------- buttons
 module button_hole(b) {
-    button_place(b) translate([0, 0, -1]) linear_extrude(40) ellipse_2d(b[2] + 2 * button_clearance, b[3] + 2 * button_clearance);
+    button_place(b) translate([0, 0, -1]) linear_extrude(45) ellipse_2d(b[2] + 2 * button_clearance, b[3] + 2 * button_clearance);
+}
+skin_t = 2.4;   // top skin thickness the body mesh was built with
+// The ridge: the back `button_ridge_t` of the skin, inside the hole outline.
+module button_ridge(b) {
+    L = b[2] + 2 * button_clearance; W = b[3] + 2 * button_clearance;
+    intersection() {
+        button_place(b) translate([0, 0, -1]) linear_extrude(45)
+            difference() { ellipse_2d(L + 0.4, W + 0.4); ellipse_2d(L - 2 * button_ridge_w, W - 2 * button_ridge_w); }
+        body_mesh();
+        translate([0, 0, -(skin_t - button_ridge_t)]) body_mesh();
+    }
 }
 module button_ring(b) {
     intersection() {
@@ -141,6 +148,7 @@ module rim_cut() {
 // ---------------------------------------------------------------- assembly
 
 module cover() {
+    union() {
     difference() {
         union() {
             difference() { body_mesh(); rim_cut(); }   // posts are added after, so the rim cut leaves them whole
@@ -158,6 +166,10 @@ module cover() {
         post_cut(post_arm_tip);
         if (part != "test_slice") { post_cut(post_lcd_top); post_cut(post_lcd_bottom); }
     }
+    // ridges go in after the holes are cut
+    button_ridge(button_upper);
+    button_ridge(button_lower);
+    }
 }
 
 if (part == "lens_a") {
@@ -166,7 +178,7 @@ if (part == "lens_a") {
 } else if (part == "test_slice") {
     intersection() {
         cover();
-        translate([slice_x, -70, -10]) cube([120, 140, 50]);
+        translate([-slice_x - 120, -70, -10]) cube([120, 140, 50]);
     }
 } else {
     cover();

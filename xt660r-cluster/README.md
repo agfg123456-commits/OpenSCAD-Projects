@@ -43,13 +43,19 @@ seconds. Version 2021 works but takes several minutes.
 - Check: rim sits flat on the bottom half, both screw posts line up, rubber buttons drop in and
   click, the acrylic (or a 2 mm card stand-in) sits flat in the window pocket.
 
+## Orientation
+
+Seen from the front, the indicator arm points to -X (left), the logo is at the top and the curve
+under the arm is at the bottom. (Early versions were mirrored; fixed.)
+
 ## What's measured, and from where
 
 - Cover height (rim to top face): about 24.5 mm. Tape measure 15/16 in.
 - Top skin 2.4 mm, side walls 3.5 mm, side wall draft 2.3°.
 - Rim: 1.4 mm outer lip, 1.4 mm groove going 3.6 mm up, inner lip set back 2.1 mm (all adjustable in the [Rim] settings).
 - Window A opening: fitted to tape measurements (see `scan/README.md`).
-- Screw posts and buttons: from the inside scan.
+- Screw posts and buttons: from the inside scan. Button holes have a 1 mm ridge (the back 1 mm of the
+  skin) that the rubber clips onto. The indicator window has straight sides, no bevel.
 
 ## Not done yet
 

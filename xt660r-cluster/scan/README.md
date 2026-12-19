@@ -1,3 +1,9 @@
+> **Orientation note.** Everything in this folder made before the mirror fix (the reference STLs,
+> the window corner coordinates below and the window drawings) was in the scan frame, which is the
+> cover's mirror image. The reference STLs and the model data have since been mirrored back to the
+> real orientation (seen from the front, the indicator arm points left). The window drawings
+> `window-a-*.png` still show the window mirrored; their edge lengths are correct.
+
 # Cover scan references
 
 Both files are in the same frame (mm), aligned to each other:

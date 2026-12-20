@@ -289,7 +289,7 @@ _half=sg.Polygon(np.array([[-1,-1],[1,-1],[1,1],[-1,1]])*400).intersection(
                    _to*(_tip_line-TIP_IN)-np.array([-_to[1],_to[0]])*400-_to*800, _to*(_tip_line-TIP_IN)+np.array([-_to[1],_to[0]])*400-_to*800]))
 Pout=sg.polygon.orient(Pout.intersection(_half),1.0)
 print('arm tip: end moved in by %.1f mm'%TIP_IN)
-ROUND_JOINT_CORNER_IN_PLAN=False   # tried: a 21 mm plan-view curve; not what the user meant (edge 2 = rounded top edge)
+ROUND_JOINT_CORNER_IN_PLAN=True    # the bend where the arm's lower wall turns into the body's: smooth curve fitted to the scan
 def straighten_joint_ends(poly_,j0,jdir,near=7.0,fit=(7.5,14.0)):
     """Where the arm/body joint meets the outline, the traced outline has a cluster of tiny zig-zags. Replace the
     stretch within `near` mm of each crossing by the arm wall and the body wall, each a straight line fitted to the

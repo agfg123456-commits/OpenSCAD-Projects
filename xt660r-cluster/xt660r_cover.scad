@@ -19,7 +19,7 @@ include <cover_geometry.scad>
 // test_slice: arm + buttons + 2 posts.  full: whole cover.  lens_a: 2D outline of the indicator acrylic (export as DXF/SVG).
 part = "test_slice"; // [test_slice, full, lens_a]
 // The test slice keeps the arm side: everything left of X = -slice_x.
-slice_x = 25;
+slice_x = 23.6;
 
 /* [Rim] */
 // Height of the rim face (the edge that sits on the bottom half). The meshes were built with 2.9.

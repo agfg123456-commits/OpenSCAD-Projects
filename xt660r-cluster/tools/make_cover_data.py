@@ -38,6 +38,9 @@ with open(out, 'w') as fh:
     # test fit 2: the tall post by the logo sat toward the upper-left of its hole (seen from the back): moved 1 mm
     # toward the lower-right (seen from the back = -x, -y from the front) and made 2 mm taller (tip -0.2 -> -2.2)
     A_MOVE = np.array([-0.53, -0.85]) * 1.0
+    # test fit 3: seen from the back the post still sat 2-3 mm RIGHT of the hole's centre (up/down was fine):
+    # move it 2.5 mm left seen from the back = +x seen from the front (toward the LCD)
+    A_MOVE = A_MOVE + np.array([2.5, 0.0])
     fh.write(f'post_logo_side = [{-29.00 + A_MOVE[0]:.2f}, {22.50 + A_MOVE[1]:.2f}, 6.2, -2.2, false, -29.89, 33.66];\n')
     # test fit 1: the arm-tip screw hole had to come 2 mm toward the body;
     # test fit 2: and 1 mm down (seen from the back), i.e. toward the arm's lower wall

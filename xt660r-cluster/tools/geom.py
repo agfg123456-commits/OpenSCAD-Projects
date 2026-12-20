@@ -42,6 +42,43 @@ steep=avg(st_ids); gentle=avg(ge_ids)
 i_b17=find([0.28,0.56,0.78]); i_b6=find([0.45,-0.41,0.79])
 zone_labels=[i_plat]+st_ids+ge_ids
 print('joint stretch: plateau',i_plat,'steep',np.round(steep[:3],3),'gentle',np.round(gentle[:3],3),'labels',zone_labels)
+# ---- the stretch between the arm joint and the buttons is a smooth curved rise, not flat panels:
+# fit a smooth surface to the scan there (fill under the rubber buttons, smooth, clamp strip..top)
+_zone0=np.isin(L,zone_labels)
+_near=ndimage.binary_dilation(_zone0,iterations=int(15/res))
+ZCELLS=(_zone0|(np.isin(L,[i_b6])&_near&(gx>24)))&~on_arm
+_hole=np.zeros(L.shape,bool)
+for (bx,by,bL,bW,bang) in [(44.73,12.71,18.93,9.14,-10.8),(35.39,-1.74,18.93,9.14,-12.7)]:   # scan frame
+    _a=np.radians(bang); _u=(gx-bx)*np.cos(_a)+(gy-by)*np.sin(_a); _v=-(gx-bx)*np.sin(_a)+(gy-by)*np.cos(_a)
+    _hole|=np.hypot(_u/(bL/2+1.0),_v/(bW/2+1.0))<1
+_zt=-(tops[i_top][0]*gx+tops[i_top][1]*gy+tops[i_top][3])/tops[i_top][2]
+_zp=-(tops[i_plat][0]*gx+tops[i_plat][1]*gy+tops[i_plat][3])/tops[i_plat][2]
+# fit a clean polynomial surface to the ramp part of the scan only (no holes, slot, strip or top face)
+_dj=np.abs((np.dstack([gx,gy])-jc)@jn)
+_fit=(np.isfinite(Hraw)&~_hole&ZCELLS&(Hraw>_zp+0.3)&(Hraw<_zt-0.3)&(_dj>2.5))
+# guide points: on the flat strip the surface must stay below the strip, on the top face above it
+_strip=ZCELLS&(L==i_plat)&(_dj>2.5)&~_hole&np.isfinite(Hraw)&(np.abs(Hraw-_zp)<0.25)
+_topc=(L==i_top)&ndimage.binary_dilation(ZCELLS,iterations=int(10/res))&~ZCELLS&~_hole&np.isfinite(Hraw)&(np.abs(Hraw-_zt)<0.25)
+_ss=np.where(_strip.ravel())[0][::3]; _tt=np.where(_topc.ravel())[0][::5]
+_X=np.r_[gx[_fit],gx.ravel()[_ss],gx.ravel()[_tt]]; _Y=np.r_[gy[_fit],gy.ravel()[_ss],gy.ravel()[_tt]]
+_Zf=np.r_[Hraw[_fit],_zp.ravel()[_ss]-1.0,_zt.ravel()[_tt]+1.0]
+_cx,_cy=gx[_fit].mean(),gy[_fit].mean()
+print('guide points: strip',len(_ss),'top',len(_tt))
+def _basis(X,Y):
+    u,v=X-_cx,Y-_cy
+    return np.stack([np.ones_like(u),u,v,u*u,u*v,v*v,u**3,u*u*v,u*v*v,v**3],-1)
+_coef=np.linalg.lstsq(_basis(_X,_Y),_Zf,rcond=None)[0]
+for _ in range(2):   # drop outliers (glue, rubber edges) and refit
+    _r=_basis(_X,_Y)@_coef-_Zf; _k=np.abs(_r)<3*np.median(np.abs(_r))+0.05
+    _coef=np.linalg.lstsq(_basis(_X[_k],_Y[_k]),_Zf[_k],rcond=None)[0]
+_nr=_fit.sum(); _r=(_basis(_X,_Y)@_coef-_Zf)[:_nr]
+print('joint stretch fit: %d ramp cells, residual median %.2f mm, 90%% %.2f mm'%(_nr,np.median(np.abs(_r)),np.percentile(np.abs(_r),90)))
+SMOOTH=_basis(gx,gy)@_coef
+# never below the flat strip; near the top face keep rising (continuously) so min(top, smooth) meets on one clean crease
+SMOOTH=np.maximum(SMOOTH,_zp)
+SMOOTH=SMOOTH+3.0*np.maximum(0,SMOOTH-(_zt-0.6))
+ZBOX=ndimage.binary_dilation(ZCELLS,iterations=int(8/res))
+print('joint stretch: smooth surface over %d cells'%ZCELLS.sum())
 ARM,ZONE,ZTOP=1000,1001,1002
 PAIRS={}; GROUPS={}
 # edge bevels: sloped panels whose cells reach the outline
@@ -53,15 +90,17 @@ def surface(offset):
     steep ramp -> top face), and every other panel on its own plane; straight creases between groups."""
     zp=lambda p:-(p[0]*gx+p[1]*gy+p[3]+offset)/p[2]
     Z=np.stack([zp(p) for p in tops])
-    G_=L.copy(); zm=np.isin(L,zone_labels)
+    G_=L.copy(); zm=ZCELLS
     near=ndimage.binary_dilation(np.isin(L,[i_plat]+st_ids+ge_ids),iterations=int(10/res))
     G_[L==i_top]=ZTOP                        # main top face: capped by the ramps and the bottom-left bevel where they meet it
     G_[zm]=ZONE; G_[on_arm]=ARM
     S={int(l):Z[l] for l in np.unique(L)}
     S[ARM]=np.min(Z[arm],0)
     ramps=np.maximum.reduce([Z[i_plat],zp(gentle),zp(steep)])
-    S[ZONE]=np.minimum(Z[i_top],ramps)
-    S[ZTOP]=np.minimum(Z[i_top],ramps)
+    # vertical offset of a surface moved in by `offset` along its normal
+    _gy,_gx=np.gradient(SMOOTH,res); _sm=SMOOTH-offset*np.sqrt(1+_gx**2+_gy**2)
+    S[ZONE]=np.minimum(Z[i_top],_sm)
+    S[ZTOP]=np.where(ZBOX,np.minimum(Z[i_top],_sm),Z[i_top])
     keys=[int(k) for k in np.unique(G_)]
     Hs=np.zeros(L.shape)
     for k in keys: Hs[G_==k]=S[k][G_==k]
@@ -82,8 +121,9 @@ def surface(offset):
             # an edge bevel always meets the panel inside it at a ridge
             ea,eb=a_ in EDGE,b_ in EDGE
             if ea!=eb: convex=True
-            # the bottom-left bevel does not cut into the joint stretch (scan: smooth strip -> ramp)
+            # the bottom-left bevel does not cut into the smooth joint stretch (scan: no dip there)
             if {a_,b_}=={i_b6,ZONE}: convex=False
+            # the bottom-left bevel does not cut into the joint stretch (scan: smooth strip -> ramp)
             PAIRS[(a_,b_)]='convex' if convex else 'concave'
             Hs[band]=(np.minimum if convex else np.maximum)(Hs[band],np.where(bi,S[b_],S[a_])[band])
     GROUPS['G']=G_; GROUPS['keys']=keys
@@ -102,10 +142,39 @@ def formula(k,offset):
         out=None
         for i in arm: out=below(tops[i],offset) if out is None else out^below(tops[i],offset)
         return out
-    if k in (ZONE,ZTOP):
-        ramps=below(tops[i_plat],offset)+below(gentle,offset)+below(steep,offset)
-        return below(tops[i_top],offset)^ramps
+    if k in (ZTOP,ZONE): return below(tops[i_top],offset)^zone_solid(offset)
     return below(tops[k],offset)
+_ZS={}
+def zone_solid(offset):
+    """Closed height-field solid of the smooth joint-stretch surface (scan frame), moved in by offset."""
+    if offset in _ZS: return _ZS[offset]
+    import fast_simplification
+    _gy,_gx=np.gradient(SMOOTH,res); Hs=SMOOTH-offset*np.sqrt(1+_gx**2+_gy**2)
+    Hs=np.where(ZBOX,Hs,60.0)          # outside its own area the smooth surface limits nothing
+    box=ZBOX
+    r0,r1=np.where(box.any(1))[0][[0,-1]]; c0,c1=np.where(box.any(0))[0][[0,-1]]
+    Hs=Hs[r0:r1+1,c0:c1+1]; X=gx[r0:r1+1,c0:c1+1]; Y=gy[r0:r1+1,c0:c1+1]; h,w=Hs.shape
+    V=np.vstack([np.c_[X.ravel(),Y.ravel(),Hs.ravel()],np.c_[X.ravel(),Y.ravel(),np.full(h*w,-10.0)]])
+    I=np.arange(h*w).reshape(h,w); B=I+h*w
+    a,b,c,d=I[:-1,:-1].ravel(),I[:-1,1:].ravel(),I[1:,1:].ravel(),I[1:,:-1].ravel()
+    F=[np.c_[a,b,c],np.c_[a,c,d]]
+    a,b,c,d=B[:-1,:-1].ravel(),B[:-1,1:].ravel(),B[1:,1:].ravel(),B[1:,:-1].ravel()
+    F+=[np.c_[a,c,b],np.c_[a,d,c]]
+    ring=np.r_[I[0,:],I[1:,-1],I[-1,-2::-1],I[-2:0:-1,0]]
+    for k_ in range(len(ring)):
+        p_,q_=ring[k_],ring[(k_+1)%len(ring)]; F+=[np.array([[p_,q_+h*w,q_],[p_,p_+h*w,q_+h*w]])]
+    m_=trimesh.Trimesh(V,np.vstack(F),process=True)
+    if m_.volume<0: m_.invert()
+    v2,f2=fast_simplification.simplify(m_.vertices,m_.faces,target_reduction=1-150000/len(m_.faces))
+    m_=trimesh.Trimesh(v2,f2,process=True)
+    if m_.volume<0: m_.invert()
+    M_=mf.Manifold(mf.Mesh(vert_properties=np.asarray(m_.vertices,np.float32),tri_verts=np.asarray(m_.faces,np.uint32)))
+    # outside the fitted box the smooth surface does not limit anything
+    xb0,xb1=X.min()+0.01,X.max()-0.01; yb0,yb1=Y.min()+0.01,Y.max()-0.01
+    inbox=mf.Manifold.cube([xb1-xb0,yb1-yb0,80]).translate([xb0,yb0,-20])
+    M_=M_^inbox
+    M_=M_+(BIG-inbox)
+    _ZS[offset]=M_; return M_
 def mask_polys(mask,simplify=0.15):
     """Plan-view polygon (with holes) of a cell mask, scan frame. OpenCV contour tracing keeps holes."""
     import cv2

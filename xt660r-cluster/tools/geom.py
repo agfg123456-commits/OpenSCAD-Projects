@@ -286,6 +286,7 @@ _half=sg.Polygon(np.array([[-1,-1],[1,-1],[1,1],[-1,1]])*400).intersection(
                    _to*(_tip_line-TIP_IN)-np.array([-_to[1],_to[0]])*400-_to*800, _to*(_tip_line-TIP_IN)+np.array([-_to[1],_to[0]])*400-_to*800]))
 Pout=sg.polygon.orient(Pout.intersection(_half),1.0)
 print('arm tip: end moved in by %.1f mm'%TIP_IN)
+ROUND_JOINT_CORNER_IN_PLAN=False   # tried: a 21 mm plan-view curve; not what the user meant (edge 2 = rounded top edge)
 def straighten_joint_ends(poly_,j0,jdir,near=7.0,fit=(7.5,14.0)):
     """Where the arm/body joint meets the outline, the traced outline has a cluster of tiny zig-zags. Replace the
     stretch within `near` mm of each crossing by the arm wall and the body wall, each a straight line fitted to the
@@ -309,7 +310,7 @@ def straighten_joint_ends(poly_,j0,jdir,near=7.0,fit=(7.5,14.0)):
         a_,b_=(s0+near)%Ltot,(s0-near)%Ltot
         rest=substring(ring,a_,b_) if a_<b_ else sg.LineString(list(substring(ring,a_,Ltot).coords)+list(substring(ring,0,b_).coords)[1:])
         R=np.array(rest.coords); R[0]=pa; R[-1]=pb
-        if corner is not None:
+        if corner is not None and ROUND_JOINT_CORNER_IN_PLAN:
             # the original has a curve here: replace the corner by the arc (tangent to both walls) that best fits
             # the traced outline around it
             da,db=ua*np.sign((ca-corner)@ua),ub*np.sign((cb-corner)@ub)
@@ -332,7 +333,7 @@ def straighten_joint_ends(poly_,j0,jdir,near=7.0,fit=(7.5,14.0)):
             poly_=sg.polygon.orient(sg.Polygon(np.vstack([R,A_])).buffer(0),1.0)
             print('joint end corner rounded: radius %.1f mm (fit to the scan, mean error %.2f mm)'%(r,e))
         else:
-            poly_=sg.polygon.orient(sg.Polygon(R).buffer(0),1.0)
+            poly_=sg.polygon.orient(sg.Polygon(R if corner is None else np.vstack([R,[corner]])).buffer(0),1.0)
         print('joint end at (%.1f,%.1f): %s, walls %.1f / %.1f deg'%(h[0],h[1],'straight run' if corner is None else 'corner (%.2f,%.2f)'%tuple(corner),np.degrees(np.arctan2(ua[1],ua[0])),np.degrees(np.arctan2(ub[1],ub[0]))))
     return poly_
 Pout=straighten_joint_ends(Pout,np.array([-jc[0],jc[1]]),np.array([-jt[0],jt[1]]))
@@ -420,6 +421,90 @@ _groove=(mf.Manifold.cube([300,SLOT_W,60]).translate([-150,-SLOT_W/2,0]).rotate(
 _groove=_groove^mf.Manifold.extrude(to_cs(Pout.buffer(-SLOT_END_INSET,join_style=2)),80).translate([0,0,-10])
 roofO=roofO-_groove
 print('roofs built',round(time.time()-t0,1))
+# ---- rounded top edge along the body's lower wall, from the bottom end of the slot (user photo; scan: the top
+# drops ~0.6 mm at 0.4 mm from the wall and blends in over ~1.5-2 mm). Elsewhere the top edges stay sharp.
+EDGE_ROUND_R=2.0; EDGE_ROUND_LEN=60.0
+def round_body_lower_edge(roof,prism):
+    """Sweep a quarter-round cutter along the body's lower wall: a strip that follows the wall (s along it, t in
+    from the rim outline), so the round is smooth along the wall (no grid stripes)."""
+    from shapely.ops import substring
+    outer_=roof^prism; T=from_mf(outer_); rmi_=trimesh.ray.ray_triangle.RayMeshIntersector(T)
+    ring=sg.LineString(np.array(Pout.exterior.coords)); Ltot=ring.length
+    jl_=sg.LineString([jc_r-jt_r*200,jc_r+jt_r*200]); hits=[ring.project(h) for h in jl_.intersection(ring).geoms]
+    s0=[h for h in hits if np.array(ring.interpolate(h).coords[0])[1]<0][0]          # bottom end of the slot
+    P_=lambda t: np.array(ring.interpolate(t%Ltot).coords[0])
+    dirn=1 if P_(s0+1)[0]>P_(s0)[0] else -1                                            # walk toward the body
+    r_=EDGE_ROUND_R
+    S=np.arange(-1.0,EDGE_ROUND_LEN,0.25)
+    base=[];nin=[]
+    for ss in S:
+        a=P_(s0+dirn*(ss-0.3)); b=P_(s0+dirn*(ss+0.3)); u=(b-a)/np.linalg.norm(b-a); n=np.array([-u[1],u[0]])
+        p=P_(s0+dirn*ss)
+        if not Pout.contains(sg.Point(p+n*2)): n=-n
+        base.append(p); nin.append(n)
+    base=np.array(base); nin=np.array(nin)
+    # smooth the inward normals along the wall so the sweep never kinks
+    from scipy.ndimage import gaussian_filter1d
+    nin=np.c_[gaussian_filter1d(nin[:,0],4,mode='nearest'),gaussian_filter1d(nin[:,1],4,mode='nearest')]; nin/=np.linalg.norm(nin,axis=1)[:,None]
+    # local top: a straight line in t fitted to the roof between t = r+0.5 and r+2 (body side only)
+    tf=np.linspace(r_+0.5,r_+2.0,6); A_=[];B_=[]
+    for k_,(p,n) in enumerate(zip(base,nin)):
+        O_=np.array([np.r_[p+n*t,80.0] for t in tf]); loc,ri,_=rmi_.intersects_location(O_,np.tile([0,0,-1.0],(len(O_),1)),multiple_hits=False)
+        z=np.full(len(tf),np.nan); z[ri]=loc[:,2]
+        ok=np.isfinite(z)&(z>RIM+8)
+        if ok.sum()>=3: b,a=np.polyfit(tf[ok],z[ok],1)
+        else: a,b=np.nan,np.nan
+        A_.append(a);B_.append(b)
+    A_=np.array(A_);B_=np.array(B_)
+    # where the strip starts in the slot / on the arm, carry the first good body profile back
+    good=np.where(np.isfinite(A_)&(S>=0.8))[0]; g0=good[0]
+    A_[:g0]=A_[g0]; B_[:g0]=B_[g0]
+    for arr in (A_,B_):
+        bad=~np.isfinite(arr); arr[bad]=np.interp(np.where(bad)[0],np.where(~bad)[0],arr[~bad])
+    A_=gaussian_filter1d(A_,2,mode='nearest'); B_=gaussian_filter1d(B_,2,mode='nearest')
+    # profile across the wall: t from 1.5 outside the rim outline to r+0.6 inside
+    Tt=np.r_[np.linspace(-1.5,0,4)[:-1],np.linspace(0,1,21)]
+    rows_lo=[];rows_hi=[]
+    for k_ in range(len(S)):
+        zt=A_[k_]+B_[k_]*r_                                  # top height where the round starts
+        tw=DRAFT*(zt-r_-RIM)                                 # the (drafted) wall, at the height where the round ends
+        lo=[];hi=[]
+        for f_ in Tt:
+            if f_<=0:                                        # outside the wall: fall away faster than the wall leans
+                t=tw+f_*1.0; z=A_[k_]+B_[k_]*tw-r_-20.0*(tw-t)
+            else:
+                t=tw+f_*(r_+0.6); d=min(t-tw,r_); line_z=A_[k_]+B_[k_]*t
+                z=line_z-(r_-np.sqrt(max(r_**2-(r_-d)**2,0.0)))
+                if t-tw>=r_: z=line_z+0.05                   # past the tangent: just above the surface
+            q=base[k_]+nin[k_]*t
+            lo.append([q[0],q[1],z]); hi.append([q[0],q[1],40.0])
+        rows_lo.append(lo); rows_hi.append(hi)
+    L=np.array(rows_lo); Hh=np.array(rows_hi); ns,nt=L.shape[:2]
+    V=np.vstack([L.reshape(-1,3),Hh.reshape(-1,3)]); I=np.arange(ns*nt).reshape(ns,nt); J=I+ns*nt
+    F=[]
+    for i_ in range(ns-1):
+        for j_ in range(nt-1):
+            a,b,c,d=I[i_,j_],I[i_+1,j_],I[i_+1,j_+1],I[i_,j_+1]; F+=[[a,b,c],[a,c,d]]
+            a,b,c,d=J[i_,j_],J[i_+1,j_],J[i_+1,j_+1],J[i_,j_+1]; F+=[[a,c,b],[a,d,c]]
+    for j_ in range(nt-1):
+        for i_,sg_ in [(0,1),(ns-1,-1)]:
+            a,b,c,d=I[i_,j_],I[i_,j_+1],J[i_,j_+1],J[i_,j_]; F+=[[a,b,c],[a,c,d]] if sg_>0 else [[a,c,b],[a,d,c]]
+    for i_ in range(ns-1):
+        for j_,sg_ in [(0,1),(nt-1,-1)]:
+            a,b,c,d=I[i_,j_],I[i_+1,j_],J[i_+1,j_],J[i_,j_]; F+=[[a,c,b],[a,d,c]] if sg_>0 else [[a,b,c],[a,c,d]]
+    m_=trimesh.Trimesh(V,np.array(F),process=True)
+    if not m_.is_winding_consistent: m_.fix_normals()
+    if m_.volume<0: m_.invert()
+    print('edge-round cutter: watertight',m_.is_watertight,'volume %.1f'%m_.volume)
+    cut=mf.Manifold(mf.Mesh(vert_properties=np.asarray(m_.vertices,np.float32),tri_verts=np.asarray(m_.faces,np.uint32)))
+    # keep the cutter on the body side of the slot's body-side wall
+    nl_=np.array([-jt_r[1],jt_r[0]]); bs=-joint_arm_sign_real
+    body_half=sg.Polygon([jc_r+jt_r*300+nl_*bs*0.6, jc_r-jt_r*300+nl_*bs*0.6, jc_r-jt_r*300+nl_*bs*300, jc_r+jt_r*300+nl_*bs*300])
+    cut=cut^mf.Manifold.extrude(to_cs(body_half),100).translate([0,0,-20])
+    print('rounded body lower edge: radius %.1f mm over %.0f mm, removes %.1f mm3'%(r_,EDGE_ROUND_LEN,(outer_^cut).volume()))
+    return roof-cut
+joint_arm_sign_real=arm_sign
+roofO=round_body_lower_edge(roofO,PO)
 SL=mf.Manifold.cube([140,200,80]).translate([-18-140,-100,-20])
 for tag,clip in [('',None),('_slice',SL)]:
     outer=roofO^PO; inner=roofI^PI

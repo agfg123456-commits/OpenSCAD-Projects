@@ -221,6 +221,7 @@ def to_cs(geom):
         rings.append(np.array(g.exterior.coords)[:-1].tolist())
         for h in g.interiors: rings.append(np.array(h.coords)[:-1].tolist())   # orient() already makes holes clockwise
     return mf.CrossSection(rings) if rings else None   # outer rings CCW, holes CW (Positive fill)
+CORNER_A_SCAN=None   # set after the outline is known: the body corner at the slot's bottom end, swept round
 JOINT_HALF=0.6   # half the slot width (joint_gap_w / 2 in the .scad): arm and body meet on the slot's body-side wall
 def build_roof(offset,margin=3.0):
     G_=GROUPS['G']; keys=GROUPS['keys']
@@ -255,6 +256,8 @@ def build_roof(offset,margin=3.0):
         _armhalf=sg.Polygon(np.r_[[_j0+jt*300+jn*_sg*300],[_j0-jt*300+jn*_sg*300],[_j0-jt*300],[_j0+jt*300]])
         if k==ARM:  reg=reg.intersection(_armhalf)
         if k!=ARM: reg=reg.difference(_armhalf)
+        if CORNER_A_SCAN is not None:
+            reg=reg.union(CORNER_A_SCAN) if k==ARM else reg.difference(CORNER_A_SCAN)
         c=to_cs(reg)
         if c is None: continue
         piece=sol^mf.Manifold.extrude(c,60).translate([0,0,-10])
@@ -351,6 +354,42 @@ print('outline smoothing: max move %.3f mm, area change %.2f mm2'%(_before.exter
 _q=np.array(Pout.exterior.coords)[:-1]; _e1=_q-np.roll(_q,1,0); _e2=np.roll(_q,-1,0)-_q
 _turn=np.degrees(np.abs(np.arctan2(_e1[:,0]*_e2[:,1]-_e1[:,1]*_e2[:,0],(_e1*_e2).sum(1))))
 print('outline corners',len(_q),'sharpest turn %.0f deg'%_turn.max())
+# ---- corner A: where the body's face beside the slot meets the body's lower wall, the original sweeps round in a
+# big vertical curve (user photo) instead of a sharp vertical edge. The bit of body outside that curve takes the
+# arm's height (the arm's lower bevel), so above the arm the body's face curves smoothly into the wall.
+CORNER_A_R=25.0
+def corner_a_sliver(r_):
+    jc_r=np.array([-jc[0],jc[1]]); jt_r=np.array([-jt[0],jt[1]])
+    nl_=np.array([-jt_r[1],jt_r[0]]); _ac=np.array([-C0_arm_centre[0],C0_arm_centre[1]])
+    asg=1 if (_ac-jc_r)@nl_>0 else -1; bs=-asg
+    p0=jc_r+nl_*bs*JOINT_HALF                                 # the body's face beside the slot (cliff line)
+    ring=sg.LineString(np.array(Pout.exterior.coords)); Ltot=ring.length
+    hit=[h for h in sg.LineString([p0-jt_r*200,p0+jt_r*200]).intersection(ring).geoms if h.y<0][0]
+    K=np.array(hit.coords[0]); sK=ring.project(hit)
+    at=lambda t: np.array(ring.interpolate(t%Ltot).coords[0])
+    # body wall direction: the side of the crossing that is on the body side of the cliff line
+    cand=[]
+    for sg_ in (1,-1):
+        Q=np.array([at(sK+sg_*t) for t in np.arange(2,10,0.25)])
+        if np.mean((Q-p0)@(nl_*bs))>0: cand.append(Q)
+    Q=cand[0]; c=Q.mean(0); dw=np.linalg.svd(Q-c)[2][0]
+    if (Q[-1]-Q[0])@dw<0: dw=-dw
+    K=c+dw*((K-c)@dw)                                         # the wall line, where it meets the cliff line
+    t_=(K-p0)@jt_r; K=p0+jt_r*t_
+    dc=-jt_r if ((jc_r-K)@(-jt_r))>0 else jt_r                # along the cliff, into the cover
+    phi=np.arccos(np.clip(dc@dw,-1,1)); tl=r_/np.tan(phi/2); bis=(dc+dw)/np.linalg.norm(dc+dw)
+    O=K+bis*r_/np.sin(phi/2); Tc,Tw=K+dc*tl,K+dw*tl
+    a0,a1=np.arctan2(*(Tc-O)[::-1]),np.arctan2(*(Tw-O)[::-1]); da=(a1-a0+np.pi)%(2*np.pi)-np.pi
+    arc=[O+r_*np.array([np.cos(a0+da*f),np.sin(a0+da*f)]) for f in np.linspace(0,1,48)]
+    nw=np.array([-dw[1],dw[0]]);
+    if (O-K)@nw<0: nw=-nw                                     # inward normal of the wall
+    nc=-bs*nl_                                                # from the cliff toward the arm
+    poly_=sg.Polygon(arc+[Tw-nw*3,K-bis*3,Tc+nc*3]).buffer(0)
+    print('corner A: swept round with radius %.1f mm (runs %.1f mm up the slot and %.1f mm along the wall)'%(r_,tl,tl))
+    return poly_
+C0_arm_centre=np.load('arm_top_poly.npy').mean(0)            # scan frame
+CORNER_A_REAL=corner_a_sliver(CORNER_A_R)
+CORNER_A_SCAN=sg.Polygon(mirror_pts(np.array(CORNER_A_REAL.exterior.coords)))
 Pin=sg.polygon.orient(Pout.buffer(-T_SIDE,join_style=2).simplify(0.02),1.0)
 po,fo=draft_prism(np.array(Pout.exterior.coords)[:-1],RIM,32)
 pi,fi=draft_prism(np.array(Pin.exterior.coords)[:-1],RIM-1,32)
@@ -423,8 +462,11 @@ roofO=roofO-_groove
 print('roofs built',round(time.time()-t0,1))
 # ---- rounded top edge along the body's lower wall, from the bottom end of the slot (user photo; scan: the top
 # drops ~0.6 mm at 0.4 mm from the wall and blends in over ~1.5-2 mm). Elsewhere the top edges stay sharp.
-EDGE_ROUND_ON=False   # tried a 2 mm round here: not what the user meant
-EDGE_ROUND_R=2.0; EDGE_ROUND_LEN=60.0
+EDGE_ROUND_ON=False   # tried: 2 mm round all along, then a 7 mm fading round; both wrong
+# Corner A (user photo): at the bottom end of the slot the body does not stand square and full height; its top
+# rolls down to the wall in a big smooth curve, landing near the arm's height. Radius EDGE_ROUND_R at the slot,
+# fading to nothing EDGE_ROUND_FADE mm along the wall. (A plain 2 mm round all along was tried: wrong.)
+EDGE_ROUND_R=7.0; EDGE_ROUND_FADE=12.0; EDGE_ROUND_LEN=EDGE_ROUND_FADE+2.0
 def round_body_lower_edge(roof,prism):
     """Sweep a quarter-round cutter along the body's lower wall: a strip that follows the wall (s along it, t in
     from the rim outline), so the round is smooth along the wall (no grid stripes)."""
@@ -435,8 +477,10 @@ def round_body_lower_edge(roof,prism):
     s0=[h for h in hits if np.array(ring.interpolate(h).coords[0])[1]<0][0]          # bottom end of the slot
     P_=lambda t: np.array(ring.interpolate(t%Ltot).coords[0])
     dirn=1 if P_(s0+1)[0]>P_(s0)[0] else -1                                            # walk toward the body
-    r_=EDGE_ROUND_R
     S=np.arange(-1.0,EDGE_ROUND_LEN,0.25)
+    def rad(ss):   # full radius at the slot, smooth fade to zero along the wall
+        u=np.clip(ss/EDGE_ROUND_FADE,0,1); return EDGE_ROUND_R*(1-u*u*(3-2*u))
+    r_=EDGE_ROUND_R
     base=[];nin=[]
     for ss in S:
         a=P_(s0+dirn*(ss-0.3)); b=P_(s0+dirn*(ss+0.3)); u=(b-a)/np.linalg.norm(b-a); n=np.array([-u[1],u[0]])
@@ -448,8 +492,9 @@ def round_body_lower_edge(roof,prism):
     from scipy.ndimage import gaussian_filter1d
     nin=np.c_[gaussian_filter1d(nin[:,0],4,mode='nearest'),gaussian_filter1d(nin[:,1],4,mode='nearest')]; nin/=np.linalg.norm(nin,axis=1)[:,None]
     # local top: a straight line in t fitted to the roof between t = r+0.5 and r+2 (body side only)
-    tf=np.linspace(r_+0.5,r_+2.0,6); A_=[];B_=[]
+    A_=[];B_=[]
     for k_,(p,n) in enumerate(zip(base,nin)):
+        tf=np.linspace(rad(S[k_])+0.5,rad(S[k_])+2.0,6)
         O_=np.array([np.r_[p+n*t,80.0] for t in tf]); loc,ri,_=rmi_.intersects_location(O_,np.tile([0,0,-1.0],(len(O_),1)),multiple_hits=False)
         z=np.full(len(tf),np.nan); z[ri]=loc[:,2]
         ok=np.isfinite(z)&(z>RIM+8)
@@ -467,6 +512,7 @@ def round_body_lower_edge(roof,prism):
     Tt=np.r_[np.linspace(-1.5,0,4)[:-1],np.linspace(0,1,21)]
     rows_lo=[];rows_hi=[]
     for k_ in range(len(S)):
+        r_=max(rad(S[k_]),0.02)
         zt=A_[k_]+B_[k_]*r_                                  # top height where the round starts
         tw=DRAFT*(zt-r_-RIM)                                 # the (drafted) wall, at the height where the round ends
         lo=[];hi=[]
@@ -502,7 +548,7 @@ def round_body_lower_edge(roof,prism):
     nl_=np.array([-jt_r[1],jt_r[0]]); bs=-joint_arm_sign_real
     body_half=sg.Polygon([jc_r+jt_r*300+nl_*bs*0.6, jc_r-jt_r*300+nl_*bs*0.6, jc_r-jt_r*300+nl_*bs*300, jc_r+jt_r*300+nl_*bs*300])
     cut=cut^mf.Manifold.extrude(to_cs(body_half),100).translate([0,0,-20])
-    print('rounded body lower edge: radius %.1f mm over %.0f mm, removes %.1f mm3'%(r_,EDGE_ROUND_LEN,(outer_^cut).volume()))
+    print('corner A rounded: radius %.1f mm at the slot, fading over %.0f mm, removes %.1f mm3'%(EDGE_ROUND_R,EDGE_ROUND_FADE,(outer_^cut).volume()))
     return roof-cut
 joint_arm_sign_real=arm_sign
 if EDGE_ROUND_ON: roofO=round_body_lower_edge(roofO,PO)

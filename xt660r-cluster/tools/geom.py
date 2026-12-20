@@ -423,6 +423,7 @@ roofO=roofO-_groove
 print('roofs built',round(time.time()-t0,1))
 # ---- rounded top edge along the body's lower wall, from the bottom end of the slot (user photo; scan: the top
 # drops ~0.6 mm at 0.4 mm from the wall and blends in over ~1.5-2 mm). Elsewhere the top edges stay sharp.
+EDGE_ROUND_ON=False   # tried a 2 mm round here: not what the user meant
 EDGE_ROUND_R=2.0; EDGE_ROUND_LEN=60.0
 def round_body_lower_edge(roof,prism):
     """Sweep a quarter-round cutter along the body's lower wall: a strip that follows the wall (s along it, t in
@@ -504,7 +505,7 @@ def round_body_lower_edge(roof,prism):
     print('rounded body lower edge: radius %.1f mm over %.0f mm, removes %.1f mm3'%(r_,EDGE_ROUND_LEN,(outer_^cut).volume()))
     return roof-cut
 joint_arm_sign_real=arm_sign
-roofO=round_body_lower_edge(roofO,PO)
+if EDGE_ROUND_ON: roofO=round_body_lower_edge(roofO,PO)
 SL=mf.Manifold.cube([140,200,80]).translate([-18-140,-100,-20])
 for tag,clip in [('',None),('_slice',SL)]:
     outer=roofO^PO; inner=roofI^PI

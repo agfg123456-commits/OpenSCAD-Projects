@@ -79,9 +79,9 @@ joint_chamfer = None
 if g('slot_edge_chamfer') > 0:
     c, h = g('slot_edge_chamfer'), g('joint_gap_w') / 2
     for sgn, zt in [(G['joint_arm_side'], G['joint_arm_top_z']), (-G['joint_arm_side'], G['joint_body_top_z'])]:
-        tri = mf.CrossSection([[[sgn * h, zt - c], [sgn * (h + c + 3), zt + 3], [sgn * h, zt + 3]]])
-        if sgn < 0:
-            tri = mf.CrossSection([[[sgn * h, zt - c], [sgn * h, zt + 3], [sgn * (h + c + 3), zt + 3]]])
+        # the wedge also reaches 0.5 mm back over the slot so a hair of mismatch leaves no sliver
+        ring = [[sgn * (h - 0.5), zt - c], [sgn * h, zt - c], [sgn * (h + c + 3), zt + 3], [sgn * (h - 0.5), zt + 3]]
+        tri = mf.CrossSection([ring if sgn > 0 else ring[::-1]])
         w = (mf.Manifold.extrude(tri, 300).translate([0, 0, -150]).rotate([90, 0, 90])
              .rotate([0, 0, ang]).translate([jp[0], jp[1], 0]))
         joint_chamfer = w if joint_chamfer is None else joint_chamfer + w

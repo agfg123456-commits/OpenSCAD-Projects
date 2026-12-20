@@ -79,7 +79,17 @@ SMOOTH=_basis(gx,gy)@_coef
 # crossing and blends in over ~2-3 mm. Polynomial smooth-max with radius K_BLEND (mm of height).
 K_BLEND=1.0
 _h=np.clip(0.5+0.5*(SMOOTH-_zp)/K_BLEND,0,1); SMOOTH=SMOOTH*_h+_zp*(1-_h)+K_BLEND*_h*(1-_h)
-SMOOTH=SMOOTH+3.0*np.maximum(0,SMOOTH-(_zt-0.6))
+SMOOTH_BASE=SMOOTH.copy()
+def smooth_at(offset):
+    """The smooth surface moved in by `offset` (skin thickness). The moving-in is done on the gentle base surface
+    first and the steep run-up past the top face is added afterwards, so the inside has no spikes where the
+    run-up is steep."""
+    B=SMOOTH_BASE
+    if offset:
+        gy_,gx_=np.gradient(B,res); B=B-offset*np.sqrt(1+gx_**2+gy_**2)
+    zt_o=_zt-offset/abs(tops[i_top][2])
+    return B+3.0*np.maximum(0,B-(zt_o-0.6))
+SMOOTH=smooth_at(0.0)
 ZBOX=ndimage.binary_dilation(ZCELLS,iterations=int(8/res))
 print('joint stretch: smooth surface over %d cells'%ZCELLS.sum())
 ARM,ZONE,ZTOP=1000,1001,1002
@@ -101,7 +111,7 @@ def surface(offset):
     S[ARM]=np.min(Z[arm],0)
     ramps=np.maximum.reduce([Z[i_plat],zp(gentle),zp(steep)])
     # vertical offset of a surface moved in by `offset` along its normal
-    _gy,_gx=np.gradient(SMOOTH,res); _sm=SMOOTH-offset*np.sqrt(1+_gx**2+_gy**2)
+    _sm=smooth_at(offset)
     S[ZONE]=np.minimum(Z[i_top],_sm)
     S[ZTOP]=np.where(ZBOX,np.minimum(Z[i_top],_sm),Z[i_top])
     keys=[int(k) for k in np.unique(G_)]
@@ -152,7 +162,7 @@ def zone_solid(offset):
     """Closed height-field solid of the smooth joint-stretch surface (scan frame), moved in by offset."""
     if offset in _ZS: return _ZS[offset]
     import fast_simplification
-    _gy,_gx=np.gradient(SMOOTH,res); Hs=SMOOTH-offset*np.sqrt(1+_gx**2+_gy**2)
+    Hs=smooth_at(offset)
     Hs=np.where(ZBOX,Hs,60.0)          # outside its own area the smooth surface limits nothing
     box=ZBOX
     r0,r1=np.where(box.any(1))[0][[0,-1]]; c0,c1=np.where(box.any(0))[0][[0,-1]]
@@ -206,7 +216,7 @@ def to_cs(geom):
         rings.append(np.array(g.exterior.coords)[:-1].tolist())
         for h in g.interiors: rings.append(np.array(h.coords)[:-1].tolist())   # orient() already makes holes clockwise
     return mf.CrossSection(rings) if rings else None   # outer rings CCW, holes CW (Positive fill)
-JOINT_HALF=0.7   # half the slot width (joint_gap_w / 2 = 0.6 in the .scad) + 0.1 so no paper-thin sliver is left
+JOINT_HALF=0.6   # half the slot width (joint_gap_w / 2 in the .scad): arm and body meet on the slot's body-side wall
 def build_roof(offset,margin=3.0):
     G_=GROUPS['G']; keys=GROUPS['keys']
     region={k:mask_polys((G_==k)&M) for k in keys}
@@ -264,6 +274,44 @@ Pout=sg.polygon.orient(sg.Polygon(mirror_pts(np.array(poly.exterior.coords)[:-1]
 # Without this the draft step pushes zig-zag corners far inward and notches the walls.
 Pout=Pout.buffer(0.6,join_style=1).buffer(-1.2,join_style=1).buffer(0.6,join_style=1).simplify(0.02)
 Pout=sg.polygon.orient(Pout,1.0)
+def straighten_joint_ends(poly_,j0,jdir,near=4.0,fit=(4.5,11.0)):
+    """Where the arm/body joint meets the outline, the traced outline has a cluster of tiny zig-zags. Replace the
+    stretch within `near` mm of each crossing by the arm wall and the body wall, each a straight line fitted to the
+    outline 3-9 mm away on its own side, meeting at one corner."""
+    from shapely.ops import substring
+    line=sg.LineString([j0-jdir*200,j0+jdir*200])
+    for hit in list(line.intersection(poly_.exterior).geoms):
+        ring=sg.LineString(np.array(poly_.exterior.coords)); Ltot=ring.length
+        s0=ring.project(hit)
+        at=lambda t: np.array(ring.interpolate(t%Ltot).coords[0])
+        def fitline(sg_):
+            Q=np.array([at(s0+sg_*t) for t in np.arange(fit[0],fit[1],0.2)]); c=Q.mean(0)
+            return c,np.linalg.svd(Q-c)[2][0]
+        ca,ua=fitline(1); cb,ub=fitline(-1)
+        A=np.c_[ua,-ub]; h=np.array(hit.coords[0]); corner=None
+        if abs(np.linalg.det(A))>1e-3:
+            t_=np.linalg.solve(A,cb-ca); corner=ca+ua*t_[0]
+            if np.linalg.norm(corner-h)>near: corner=None     # walls nearly in line: join them with one straight run
+        pa=ca+ua*((at(s0+near)-ca)@ua); pb=cb+ub*((at(s0-near)-cb)@ub)
+        # the rest of the ring, from s0+near round to s0-near
+        a_,b_=(s0+near)%Ltot,(s0-near)%Ltot
+        rest=substring(ring,a_,b_) if a_<b_ else sg.LineString(list(substring(ring,a_,Ltot).coords)+list(substring(ring,0,b_).coords)[1:])
+        R=np.array(rest.coords); R[0]=pa; R[-1]=pb
+        poly_=sg.polygon.orient(sg.Polygon(R if corner is None else np.vstack([R,[corner]])).buffer(0),1.0)
+        print('joint end at (%.1f,%.1f): %s, walls %.1f / %.1f deg'%(h[0],h[1],'straight run' if corner is None else 'corner (%.2f,%.2f)'%tuple(corner),np.degrees(np.arctan2(ua[1],ua[0])),np.degrees(np.arctan2(ub[1],ub[0]))))
+    return poly_
+Pout=straighten_joint_ends(Pout,np.array([-jc[0],jc[1]]),np.array([-jt[0],jt[1]]))
+# then iron out the remaining tracing bumps (~0.3 mm high, ~1 mm wide) all round: resample every 0.1 mm and
+# smooth along the outline with a 1 mm Gaussian. Straight walls stay straight; it moves the outline by hundredths.
+def smooth_outline(poly_,sigma=1.0,step=0.1):
+    from scipy.ndimage import gaussian_filter1d
+    ring=sg.LineString(np.array(poly_.exterior.coords)); n_=int(ring.length/step)
+    Q=np.array([ring.interpolate(t).coords[0] for t in np.linspace(0,ring.length,n_,endpoint=False)])
+    Q=np.c_[gaussian_filter1d(Q[:,0],sigma/step,mode='wrap'),gaussian_filter1d(Q[:,1],sigma/step,mode='wrap')]
+    return sg.polygon.orient(sg.Polygon(Q).buffer(0).simplify(0.01),1.0)
+_before=Pout
+Pout=smooth_outline(Pout)
+print('outline smoothing: max move %.3f mm, area change %.2f mm2'%(_before.exterior.hausdorff_distance(Pout.exterior),Pout.area-_before.area))
 _q=np.array(Pout.exterior.coords)[:-1]; _e1=_q-np.roll(_q,1,0); _e2=np.roll(_q,-1,0)-_q
 _turn=np.degrees(np.abs(np.arctan2(_e1[:,0]*_e2[:,1]-_e1[:,1]*_e2[:,0],(_e1*_e2).sum(1))))
 print('outline corners',len(_q),'sharpest turn %.0f deg'%_turn.max())
@@ -320,6 +368,15 @@ def prism_mesh(pts,faces):
     return m
 PO=to_mf(prism_mesh(po,fo)); PI=to_mf(prism_mesh(pi,fi))
 roofO=build_roof(0.0).mirror([1,0,0]); roofI=build_roof(T_TOP).mirror([1,0,0])
+# The slot is cut here, in the same frame as the arm/body boundary, so the two can never leave a sliver between
+# them (the .scad cuts it again with the same numbers; that only re-cuts empty space). It stops SLOT_END_INSET
+# short of the walls. Its floor and the rib under it come from the .scad (joint_gap_depth, joint_rib).
+SLOT_W,SLOT_DEPTH,SLOT_END_INSET=1.2,4.0,1.5
+_ang=np.degrees(np.arctan2(jt_r[1],jt_r[0])); _fl=armtop_at_joint-SLOT_DEPTH
+_groove=(mf.Manifold.cube([300,SLOT_W,60]).translate([-150,-SLOT_W/2,0]).rotate([0,0,_ang])
+         .translate([jc_r[0],jc_r[1],_fl]))
+_groove=_groove^mf.Manifold.extrude(to_cs(Pout.buffer(-SLOT_END_INSET,join_style=2)),80).translate([0,0,-10])
+roofO=roofO-_groove
 print('roofs built',round(time.time()-t0,1))
 SL=mf.Manifold.cube([140,200,80]).translate([-18-140,-100,-20])
 for tag,clip in [('',None),('_slice',SL)]:

@@ -149,7 +149,7 @@ module joint_slot_chamfers() {
             s = side[0]; zt = side[1]; c = slot_edge_chamfer; h = joint_gap_w / 2;
             translate([joint_point[0], joint_point[1], 0]) rotate(atan2(joint_dir[1], joint_dir[0]))
                 rotate([90, 0, 90]) linear_extrude(300, center = true)
-                    polygon([[s * h, zt - c], [s * (h + c + 3), zt + 3], [s * h, zt + 3]]);
+                    polygon([[s * (h - 0.5), zt - c], [s * h, zt - c], [s * (h + c + 3), zt + 3], [s * (h - 0.5), zt + 3]]);   // reaches 0.5 mm back over the slot: no sliver
         }
 }
 

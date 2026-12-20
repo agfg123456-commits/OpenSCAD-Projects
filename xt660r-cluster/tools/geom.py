@@ -25,6 +25,13 @@ top_i=arm[0]
 side=(np.dstack([gx,gy])-jc)@jn
 armside=np.mean(side[np.isin(labl,arm)&inside])>0
 on_arm=(side>0) if armside else (side<0)
+# scan cells on the body side that were matched to an arm panel belong to the body: give them the
+# nearest body panel (otherwise the arm's steep bevel planes cap the body and cut a dip at the walls)
+_bad=(~on_arm)&np.isin(L,arm)
+_ok=(~on_arm)&~np.isin(L,arm)
+_idx=ndimage.distance_transform_edt(~_ok,return_distances=False,return_indices=True)
+L=L.copy(); L[_bad]=L[_idx[0][_bad],_idx[1][_bad]]
+print('body-side cells re-labelled from arm panels:',int(_bad.sum()))
 # planes of the stretch between the arm joint and the buttons (scan-frame normals)
 i_top=find([-0.01,-0.00,1.00]); i_plat=find([0.02,-0.02,1.00])
 def avg(ids):
@@ -176,6 +183,13 @@ def draft_prism(P2,z0,z1):
     faces=[list(range(n)),list(range(2*n-1,n-1,-1))]+[[i,n+i,n+(i+1)%n,(i+1)%n] for i in range(n)]
     return pts,faces
 Pout=sg.polygon.orient(sg.Polygon(mirror_pts(np.array(poly.exterior.coords)[:-1])).buffer(0),1.0)
+# remove the saw-tooth left by pixel tracing (anything under ~0.6 mm): close then open, then thin the points.
+# Without this the draft step pushes zig-zag corners far inward and notches the walls.
+Pout=Pout.buffer(0.6,join_style=1).buffer(-1.2,join_style=1).buffer(0.6,join_style=1).simplify(0.02)
+Pout=sg.polygon.orient(Pout,1.0)
+_q=np.array(Pout.exterior.coords)[:-1]; _e1=_q-np.roll(_q,1,0); _e2=np.roll(_q,-1,0)-_q
+_turn=np.degrees(np.abs(np.arctan2(_e1[:,0]*_e2[:,1]-_e1[:,1]*_e2[:,0],(_e1*_e2).sum(1))))
+print('outline corners',len(_q),'sharpest turn %.0f deg'%_turn.max())
 Pin=sg.polygon.orient(Pout.buffer(-T_SIDE,join_style=2).simplify(0.02),1.0)
 po,fo=draft_prism(np.array(Pout.exterior.coords)[:-1],RIM,32)
 pi,fi=draft_prism(np.array(Pin.exterior.coords)[:-1],RIM-1,32)

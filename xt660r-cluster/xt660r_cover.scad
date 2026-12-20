@@ -67,6 +67,8 @@ joint_gap_depth = 4.0;
 joint_rib_wall = 1.2;
 // 45 degree chamfer on both top edges of the slot (0 = sharp).
 slot_edge_chamfer = 0.5;
+// The slot stops this far inside the outside of the wall, so it never notches the side walls.
+slot_end_inset = 1.5;
 
 /* [Window A: indicator lens] */
 // Even border between the window and the edges of the arm's flat top.
@@ -135,7 +137,8 @@ slot_bottom = joint_arm_top_z - joint_gap_depth;
 module joint_rib() {
     intersection() { joint_slab(joint_gap_w + 2 * joint_rib_wall, slot_bottom - joint_rib_wall, 40); outer_mesh(); }
 }
-module joint_slot() {
+module joint_slot() { intersection() { joint_slot_full(); translate([0, 0, -10]) linear_extrude(60) outline_2d(slot_end_inset); } }
+module joint_slot_full() {
     joint_slab(joint_gap_w, slot_bottom, 40);
     // soften both lips: each side is chamfered from its own surface height
     if (slot_edge_chamfer > 0)

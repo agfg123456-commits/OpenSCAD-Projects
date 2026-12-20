@@ -123,6 +123,7 @@ outline = cs(G['cover_outline'])
 def outline_2d(inset):
     return offset(outline, -inset)
 lip, gw = g('rim_outer_lip'), g('rim_groove_w')
+joint_slot = joint_slot ^ extrude(outline_2d(g('slot_end_inset')), -10, 60)
 rim_groove = extrude(outline_2d(lip) - outline_2d(lip + gw), g('rim_z') - 1, g('rim_groove_depth') + 1)
 rim_cut = rim_groove + extrude(outline_2d(lip + gw), g('rim_z') - 1, g('rim_inner_lip_setback') + 1)
 

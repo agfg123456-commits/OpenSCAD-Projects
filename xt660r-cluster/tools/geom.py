@@ -21,6 +21,11 @@ L=labl[idx[0],idx[1]]
 jl=np.load('joint_line.npy'); jc=jl[:2]; jt=jl[2:]; jn=np.array([-jt[1],jt[0]])
 def find(n): return int(np.argmin([np.linalg.norm(p[:3]-n) for p in tops]))
 arm=[find([0.01,-0.01,1.0]),find([-0.11,-0.61,0.78]),find([0.31,0.55,0.78]),find([0.58,-0.34,0.74])]
+# The arm's end (its sloped end face, the end wall and the window's narrow end) sits TIP_IN mm further in than
+# the scan put it: the user's test print stood ~1 mm proud of the bottom half there, and the inside scan agrees.
+TIP_IN=1.0
+i_tip=arm[3]; _nt=tops[i_tip][:3]; TIP_OUT=np.r_[_nt[:2]/np.linalg.norm(_nt[:2])]     # scan frame, outward
+tops=tops.copy(); tops[i_tip][3]+=TIP_IN*np.linalg.norm(_nt[:2])
 top_i=arm[0]
 side=(np.dstack([gx,gy])-jc)@jn
 armside=np.mean(side[np.isin(labl,arm)&inside])>0
@@ -274,7 +279,14 @@ Pout=sg.polygon.orient(sg.Polygon(mirror_pts(np.array(poly.exterior.coords)[:-1]
 # Without this the draft step pushes zig-zag corners far inward and notches the walls.
 Pout=Pout.buffer(0.6,join_style=1).buffer(-1.2,join_style=1).buffer(0.6,join_style=1).simplify(0.02)
 Pout=sg.polygon.orient(Pout,1.0)
-def straighten_joint_ends(poly_,j0,jdir,near=4.0,fit=(4.5,11.0)):
+_to=np.array([-TIP_OUT[0],TIP_OUT[1]])                                   # real frame, outward at the tip
+_tip_line=max(np.array(Pout.exterior.coords)@_to)                        # current end of the arm
+_half=sg.Polygon(np.array([[-1,-1],[1,-1],[1,1],[-1,1]])*400).intersection(
+      sg.Polygon([ _to*(_tip_line-TIP_IN)+np.array([-_to[1],_to[0]])*400, _to*(_tip_line-TIP_IN)-np.array([-_to[1],_to[0]])*400,
+                   _to*(_tip_line-TIP_IN)-np.array([-_to[1],_to[0]])*400-_to*800, _to*(_tip_line-TIP_IN)+np.array([-_to[1],_to[0]])*400-_to*800]))
+Pout=sg.polygon.orient(Pout.intersection(_half),1.0)
+print('arm tip: end moved in by %.1f mm'%TIP_IN)
+def straighten_joint_ends(poly_,j0,jdir,near=7.0,fit=(7.5,14.0)):
     """Where the arm/body joint meets the outline, the traced outline has a cluster of tiny zig-zags. Replace the
     stretch within `near` mm of each crossing by the arm wall and the body wall, each a straight line fitted to the
     outline 3-9 mm away on its own side, meeting at one corner."""
@@ -297,7 +309,30 @@ def straighten_joint_ends(poly_,j0,jdir,near=4.0,fit=(4.5,11.0)):
         a_,b_=(s0+near)%Ltot,(s0-near)%Ltot
         rest=substring(ring,a_,b_) if a_<b_ else sg.LineString(list(substring(ring,a_,Ltot).coords)+list(substring(ring,0,b_).coords)[1:])
         R=np.array(rest.coords); R[0]=pa; R[-1]=pb
-        poly_=sg.polygon.orient(sg.Polygon(R if corner is None else np.vstack([R,[corner]])).buffer(0),1.0)
+        if corner is not None:
+            # the original has a curve here: replace the corner by the arc (tangent to both walls) that best fits
+            # the traced outline around it
+            da,db=ua*np.sign((ca-corner)@ua),ub*np.sign((cb-corner)@ub)
+            phi=np.arccos(np.clip(da@db,-1,1)); bis=(da+db)/np.linalg.norm(da+db)
+            traced=np.array([at(s0+t) for t in np.arange(-near-3,near+3,0.1)])
+            def arc(r):
+                t_=r/np.tan(phi/2); Ta,Tb=corner+da*t_,corner+db*t_; O=corner+bis*r/np.sin(phi/2)
+                a0,a1=np.arctan2(*(Ta-O)[::-1]),np.arctan2(*(Tb-O)[::-1]); da_=(a1-a0+np.pi)%(2*np.pi)-np.pi
+                return np.array([O+r*np.array([np.cos(a0+da_*f_),np.sin(a0+da_*f_)]) for f_ in np.linspace(0,1,40)]),t_
+            best=None
+            for r in np.arange(1.0,40.0,0.5):
+                A_,t_=arc(r)
+                if t_>near: break
+                curve=sg.LineString(np.vstack([corner+da*near,A_,corner+db*near]))
+                e=np.mean([curve.distance(sg.Point(q)) for q in traced if np.linalg.norm(q-corner)<near])
+                if best is None or e<best[0]: best=(e,r,A_,t_)
+            e,r,A_,t_=best
+            # put the arc's points in walking order (from the arm-side end of R round to its body-side end)
+            if np.linalg.norm(A_[0]-R[-1])>np.linalg.norm(A_[-1]-R[-1]): A_=A_[::-1]
+            poly_=sg.polygon.orient(sg.Polygon(np.vstack([R,A_])).buffer(0),1.0)
+            print('joint end corner rounded: radius %.1f mm (fit to the scan, mean error %.2f mm)'%(r,e))
+        else:
+            poly_=sg.polygon.orient(sg.Polygon(R).buffer(0),1.0)
         print('joint end at (%.1f,%.1f): %s, walls %.1f / %.1f deg'%(h[0],h[1],'straight run' if corner is None else 'corner (%.2f,%.2f)'%tuple(corner),np.degrees(np.arctan2(ua[1],ua[0])),np.degrees(np.arctan2(ub[1],ub[0]))))
     return poly_
 Pout=straighten_joint_ends(Pout,np.array([-jc[0],jc[1]]),np.array([-jt[0],jt[1]]))
@@ -320,7 +355,14 @@ po,fo=draft_prism(np.array(Pout.exterior.coords)[:-1],RIM,32)
 pi,fi=draft_prism(np.array(Pin.exterior.coords)[:-1],RIM-1,32)
 # window plane = arm top plane (mirrored)
 p=tops[top_i].copy(); n=np.array([-p[0],p[1],p[2]]); d=p[3]
-C=np.load('arm_top_poly.npy'); C=mirror_pts(C)
+C=np.load('arm_top_poly.npy')
+def _move_tip_edge(C,s_):
+    C=C.copy(); k=int(np.argmax([((C[i]+C[(i+1)%len(C)])/2)@TIP_OUT for i in range(len(C))]))   # edge facing the tip
+    a,b=C[k],C[(k+1)%len(C)]; a2,b2=a-TIP_OUT*s_,b-TIP_OUT*s_
+    def X(p1,p2,q1,q2):
+        d1,d2=p2-p1,q2-q1; t=np.linalg.solve(np.c_[d1,-d2],q1-p1)[0]; return p1+d1*t
+    C[k]=X(C[k-1],a,a2,b2); C[(k+1)%len(C)]=X(C[(k+2)%len(C)],b,a2,b2); return C
+C=_move_tip_edge(C,TIP_IN); C=mirror_pts(C)
 cx,cy=C.mean(0); O=np.array([cx,cy,-(n[0]*cx+n[1]*cy+d)/n[2]])
 e1=np.array([1.0,0,0])-n[0]*n; e1/=np.linalg.norm(e1); e2=np.cross(n,e1)
 P3=np.c_[C,-(n[0]*C[:,0]+n[1]*C[:,1]+d)/n[2]]; loc=np.c_[(P3-O)@e1,(P3-O)@e2]

@@ -35,9 +35,14 @@ with open(out, 'w') as fh:
     # Window A now comes from cover_geometry.scad (tools/geom.py): the arm's flat top shrunk by a border.
     fh.write('// Screw posts: [x, y, outer diameter, tip z, stop at the inner lip?, rib end x, rib end y]\n')
     fh.write('// tip z is ignored when the post stops at the inner lip. The rib runs from the post to the inside wall.\n')
-    fh.write(f'post_logo_side = [-29.00, 22.50, 6.2, -0.2, false, -29.89, 33.66];\n')
-    # test fit: the arm-tip screw hole had to come 2 mm toward the body
-    fh.write(f'post_arm_tip   = [{tip[0] + 2.0:.2f}, {tip[1]:.2f}, 7.2, 2.9, true, undef, undef];\n')
+    # test fit 2: the tall post by the logo sat toward the upper-left of its hole (seen from the back): moved 1 mm
+    # toward the lower-right (seen from the back = -x, -y from the front) and made 2 mm taller (tip -0.2 -> -2.2)
+    A_MOVE = np.array([-0.53, -0.85]) * 1.0
+    fh.write(f'post_logo_side = [{-29.00 + A_MOVE[0]:.2f}, {22.50 + A_MOVE[1]:.2f}, 6.2, -2.2, false, -29.89, 33.66];\n')
+    # test fit 1: the arm-tip screw hole had to come 2 mm toward the body;
+    # test fit 2: and 1 mm down (seen from the back), i.e. toward the arm's lower wall
+    B_MOVE = np.array([2.0, 0.0]) + np.array([0.18, -0.98]) * 1.0
+    fh.write(f'post_arm_tip   = [{tip[0] + B_MOVE[0]:.2f}, {tip[1] + B_MOVE[1]:.2f}, 7.2, 2.9, true, undef, undef];\n')
     fh.write('post_lcd_top   = [62.50, 24.40, 6.2, -0.2, false, 65.30, 31.48];\n')
     fh.write('post_lcd_bottom= [4.60, -34.70, 6.2, -0.2, false, -2.59, -41.16];\n\n')
     R = np.load(os.path.join(os.path.dirname(__file__), '..', 'scan', 'rubber_buttons_fit.npy'))

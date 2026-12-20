@@ -17,4 +17,4 @@ joint_dir = [-0.6108, 0.7918];
 joint_arm_top_z = 21.351;
 // +1: the arm is to the left of joint_dir. Height of the body-side strip next to the slot.
 joint_arm_side = 1;
-joint_body_top_z = 21.960;
+joint_body_top_z = 21.980;

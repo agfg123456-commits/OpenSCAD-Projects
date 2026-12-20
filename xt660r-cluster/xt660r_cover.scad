@@ -137,9 +137,12 @@ slot_bottom = joint_arm_top_z - joint_gap_depth;
 module joint_rib() {
     intersection() { joint_slab(joint_gap_w + 2 * joint_rib_wall, slot_bottom - joint_rib_wall, 40); outer_mesh(); }
 }
-module joint_slot() { intersection() { joint_slot_full(); translate([0, 0, -10]) linear_extrude(60) outline_2d(slot_end_inset); } }
-module joint_slot_full() {
-    joint_slab(joint_gap_w, slot_bottom, 40);
+// The slot stops short of the walls; its edge chamfers run right out to the wall.
+module joint_slot() {
+    intersection() { joint_slab(joint_gap_w, slot_bottom, 40); translate([0, 0, -10]) linear_extrude(60) outline_2d(slot_end_inset); }
+    joint_slot_chamfers();
+}
+module joint_slot_chamfers() {
     // soften both lips: each side is chamfered from its own surface height
     if (slot_edge_chamfer > 0)
         for (side = [[joint_arm_side, joint_arm_top_z], [-joint_arm_side, joint_body_top_z]]) {

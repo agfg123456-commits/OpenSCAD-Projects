@@ -75,6 +75,7 @@ def joint_slab(w, z0, z1):
 slot_bottom = G['joint_arm_top_z'] - g('joint_gap_depth')
 joint_rib = joint_slab(g('joint_gap_w') + 2 * g('joint_rib_wall'), slot_bottom - g('joint_rib_wall'), 40) ^ outer
 joint_slot = joint_slab(g('joint_gap_w'), slot_bottom, 40)
+joint_chamfer = None
 if g('slot_edge_chamfer') > 0:
     c, h = g('slot_edge_chamfer'), g('joint_gap_w') / 2
     for sgn, zt in [(G['joint_arm_side'], G['joint_arm_top_z']), (-G['joint_arm_side'], G['joint_body_top_z'])]:
@@ -83,7 +84,7 @@ if g('slot_edge_chamfer') > 0:
             tri = mf.CrossSection([[[sgn * h, zt - c], [sgn * h, zt + 3], [sgn * (h + c + 3), zt + 3]]])
         w = (mf.Manifold.extrude(tri, 300).translate([0, 0, -150]).rotate([90, 0, 90])
              .rotate([0, 0, ang]).translate([jp[0], jp[1], 0]))
-        joint_slot = joint_slot + w
+        joint_chamfer = w if joint_chamfer is None else joint_chamfer + w
 
 def post_tip(p):
     return g('rim_z') + g('rim_inner_lip_setback') if p[4] else p[3]
@@ -123,7 +124,10 @@ outline = cs(G['cover_outline'])
 def outline_2d(inset):
     return offset(outline, -inset)
 lip, gw = g('rim_outer_lip'), g('rim_groove_w')
+# the slot itself stops short of the walls; its edge chamfers run right out to the wall
 joint_slot = joint_slot ^ extrude(outline_2d(g('slot_end_inset')), -10, 60)
+if joint_chamfer is not None:
+    joint_slot = joint_slot + joint_chamfer
 rim_groove = extrude(outline_2d(lip) - outline_2d(lip + gw), g('rim_z') - 1, g('rim_groove_depth') + 1)
 rim_cut = rim_groove + extrude(outline_2d(lip + gw), g('rim_z') - 1, g('rim_inner_lip_setback') + 1)
 

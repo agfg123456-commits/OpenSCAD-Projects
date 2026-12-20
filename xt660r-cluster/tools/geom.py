@@ -75,7 +75,10 @@ _nr=_fit.sum(); _r=(_basis(_X,_Y)@_coef-_Zf)[:_nr]
 print('joint stretch fit: %d ramp cells, residual median %.2f mm, 90%% %.2f mm'%(_nr,np.median(np.abs(_r)),np.percentile(np.abs(_r),90)))
 SMOOTH=_basis(gx,gy)@_coef
 # never below the flat strip; near the top face keep rising (continuously) so min(top, smooth) meets on one clean crease
-SMOOTH=np.maximum(SMOOTH,_zp)
+# rounded, not creased, where the rise leaves the strip: the scan sits ~0.35 mm above the strip right at the
+# crossing and blends in over ~2-3 mm. Polynomial smooth-max with radius K_BLEND (mm of height).
+K_BLEND=1.0
+_h=np.clip(0.5+0.5*(SMOOTH-_zp)/K_BLEND,0,1); SMOOTH=SMOOTH*_h+_zp*(1-_h)+K_BLEND*_h*(1-_h)
 SMOOTH=SMOOTH+3.0*np.maximum(0,SMOOTH-(_zt-0.6))
 ZBOX=ndimage.binary_dilation(ZCELLS,iterations=int(8/res))
 print('joint stretch: smooth surface over %d cells'%ZCELLS.sum())
@@ -203,6 +206,7 @@ def to_cs(geom):
         rings.append(np.array(g.exterior.coords)[:-1].tolist())
         for h in g.interiors: rings.append(np.array(h.coords)[:-1].tolist())   # orient() already makes holes clockwise
     return mf.CrossSection(rings) if rings else None   # outer rings CCW, holes CW (Positive fill)
+JOINT_HALF=0.7   # half the slot width (joint_gap_w / 2 = 0.6 in the .scad) + 0.1 so no paper-thin sliver is left
 def build_roof(offset,margin=3.0):
     G_=GROUPS['G']; keys=GROUPS['keys']
     region={k:mask_polys((G_==k)&M) for k in keys}
@@ -230,8 +234,12 @@ def build_roof(offset,margin=3.0):
         reg=region[k].buffer(margin,join_style=2)
         for lo in lower_step[k]:
             if region[lo] is not None: reg=reg.difference(region[lo])
-        if k==ARM:  reg=reg.intersection(sg.Polygon(np.r_[[jc+jt*300+jn*(300 if armside else -300)],[jc-jt*300+jn*(300 if armside else -300)],[jc-jt*300],[jc+jt*300]]))
-        if k!=ARM: reg=reg.difference(sg.Polygon(np.r_[[jc+jt*300+jn*(300 if armside else -300)],[jc-jt*300+jn*(300 if armside else -300)],[jc-jt*300],[jc+jt*300]]))
+        # arm and body meet on the slot's BODY-side wall: past the slot ends (near the walls) the stub
+        # between slot and wall then takes the arm's height instead of standing up as a thin body-height fin
+        _sg=1 if armside else -1; _j0=jc-jn*_sg*JOINT_HALF
+        _armhalf=sg.Polygon(np.r_[[_j0+jt*300+jn*_sg*300],[_j0-jt*300+jn*_sg*300],[_j0-jt*300],[_j0+jt*300]])
+        if k==ARM:  reg=reg.intersection(_armhalf)
+        if k!=ARM: reg=reg.difference(_armhalf)
         c=to_cs(reg)
         if c is None: continue
         piece=sol^mf.Manifold.extrude(c,60).translate([0,0,-10])

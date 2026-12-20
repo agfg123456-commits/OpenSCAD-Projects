@@ -123,17 +123,8 @@ outline = cs(G['cover_outline'])
 def outline_2d(inset):
     return offset(outline, -inset)
 lip, gw = g('rim_outer_lip'), g('rim_groove_w')
-lip_zone = mf.Manifold.cube([600, 600, 100]).translate([g('rim_inner_lip_from_x'), -300, -50])
-chamfer_zone = mf.Manifold.cube([600, 600, 100]).translate([g('rim_inner_lip_from_x') - 600, -300, -50])
-rim_groove = extrude(outline_2d(lip) - outline_2d(lip + gw), g('rim_z') - 1, g('rim_groove_depth') + 1) ^ lip_zone
-st, cs0, wt = 0.25, g('rim_chamfer_start'), g('wall_t')
-rim_chamfer = None
-for i in range(int(np.ceil((1 + wt - cs0) / st))):
-    z0 = g('rim_z') - 1 + i * st
-    lay = extrude(outline_2d(cs0 + max(0, z0 + st - g('rim_z'))) - outline_2d(wt + 0.3), z0, st + 0.01)   # wall band only
-    rim_chamfer = lay if rim_chamfer is None else rim_chamfer + lay
-rim_chamfer = rim_chamfer ^ chamfer_zone
-rim_cut = rim_groove + (extrude(outline_2d(lip + gw), g('rim_z') - 1, g('rim_inner_lip_setback') + 1) ^ lip_zone) + rim_chamfer
+rim_groove = extrude(outline_2d(lip) - outline_2d(lip + gw), g('rim_z') - 1, g('rim_groove_depth') + 1)
+rim_cut = rim_groove + extrude(outline_2d(lip + gw), g('rim_z') - 1, g('rim_inner_lip_setback') + 1)
 
 bu, bl = D['button_upper'], D['button_lower']
 posts = [D['post_logo_side'], D['post_arm_tip']]
@@ -143,7 +134,7 @@ if part != 'test_slice':
 add = (body_mesh - rim_cut) + window_a_add + joint_rib + button_ring(bu) + button_ring(bl)
 for p in posts:
     add = add + post_add(p)
-cut = window_a_cut + joint_slot + rim_groove + rim_chamfer + button_hole(bu) + button_hole(bl)
+cut = window_a_cut + joint_slot + rim_groove + button_hole(bu) + button_hole(bl)
 for p in posts:
     cut = cut + post_cut(p)
 cover = (add - cut) + button_ridge(bu) + button_ridge(bl)

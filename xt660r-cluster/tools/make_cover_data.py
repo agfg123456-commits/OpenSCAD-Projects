@@ -36,7 +36,8 @@ with open(out, 'w') as fh:
     fh.write('// Screw posts: [x, y, outer diameter, tip z, stop at the inner lip?, rib end x, rib end y]\n')
     fh.write('// tip z is ignored when the post stops at the inner lip. The rib runs from the post to the inside wall.\n')
     fh.write(f'post_logo_side = [-29.00, 22.50, 6.2, -0.2, false, -29.89, 33.66];\n')
-    fh.write(f'post_arm_tip   = [{tip[0]:.2f}, {tip[1]:.2f}, 7.2, 2.9, true, undef, undef];\n')
+    # test fit: the arm-tip screw hole had to come 2 mm toward the body
+    fh.write(f'post_arm_tip   = [{tip[0] + 2.0:.2f}, {tip[1]:.2f}, 7.2, 2.9, true, undef, undef];\n')
     fh.write('post_lcd_top   = [62.50, 24.40, 6.2, -0.2, false, 65.30, 31.48];\n')
     fh.write('post_lcd_bottom= [4.60, -34.70, 6.2, -0.2, false, -2.59, -41.16];\n\n')
     R = np.load(os.path.join(os.path.dirname(__file__), '..', 'scan', 'rubber_buttons_fit.npy'))

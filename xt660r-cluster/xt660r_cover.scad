@@ -34,6 +34,11 @@ rim_groove_w = 1.4;
 rim_groove_depth = 3.6;
 // How far the inner lip sits back (up) from the rim face.
 rim_inner_lip_setback = 2.1;
+// The groove and inner lip only exist on the main body, right of this X. Along the arm, the curve
+// and the left of the body the scan shows no inner lip: inside the outer lip the wall slopes away at 45 degrees.
+rim_inner_lip_from_x = 5;
+// Where that 45 degree slope starts, measured in from the outside edge.
+rim_chamfer_start = 1.6;
 
 /* [Screw posts] */
 // Thickness of the rib that ties a post to the nearest wall.
@@ -196,12 +201,31 @@ module rim_groove() {
     translate([0, 0, rim_z - 1]) linear_extrude(rim_groove_depth + 1)
         difference() { outline_2d(rim_outer_lip); outline_2d(rim_outer_lip + rim_groove_w); }
 }
+module lip_zone()    { translate([rim_inner_lip_from_x, -300, -50]) cube([600, 600, 100]); }
+module chamfer_zone() { translate([rim_inner_lip_from_x - 600, -300, -50]) cube([600, 600, 100]); }
+// 45 degree slope inside the outer lip, built from thin layers (0.25 mm, hidden inside the rim)
+module rim_chamfer() {
+    st = 0.25; n = ceil((1 + wall_t - rim_chamfer_start) / st);
+    for (i = [0 : n - 1]) {
+        z0 = rim_z - 1 + i * st;
+        // only the wall band: posts standing inside the cover are left alone
+        translate([0, 0, z0]) linear_extrude(st + 0.01)
+            difference() { outline_2d(rim_chamfer_start + max(0, z0 + st - rim_z)); outline_2d(wall_t + 0.3); }
+    }
+}
+wall_t = 3.5;   // side wall thickness the body was built with
 module rim_cut() {
-    // groove between the outer and inner lip
-    rim_groove();
-    // inner lip sits back from the rim face
-    translate([0, 0, rim_z - 1]) linear_extrude(rim_inner_lip_setback + 1)
-        outline_2d(rim_outer_lip + rim_groove_w);
+    intersection() {
+        union() {
+            // groove between the outer and inner lip
+            rim_groove();
+            // inner lip sits back from the rim face
+            translate([0, 0, rim_z - 1]) linear_extrude(rim_inner_lip_setback + 1)
+                outline_2d(rim_outer_lip + rim_groove_w);
+        }
+        lip_zone();
+    }
+    intersection() { rim_chamfer(); chamfer_zone(); }
 }
 
 // ---------------------------------------------------------------- assembly
@@ -221,7 +245,8 @@ module cover() {
         }
         window_a_cut();
         joint_slot();
-        rim_groove();            // keeps posts and ribs out of the groove the bottom half slots into
+        intersection() { rim_groove(); lip_zone(); }    // keeps posts and ribs out of the groove
+        intersection() { rim_chamfer(); chamfer_zone(); }
         button_hole(button_upper);
         button_hole(button_lower);
         post_cut(post_logo_side);

@@ -23,6 +23,7 @@ Open `xt660r_cover.scad` in OpenSCAD and set `part`:
 - `test_slice`: the arm, the button area and two screw posts. Print this first to check the fit.
 - `full`: the whole cover.
 - `lens_a`: flat outline of the indicator acrylic. Render (F6), then export as DXF or SVG.
+- `lens_b`: logo insert outline (19.2 mm disc). `lens_c`: key insert outline (wedge, 32 x 10.4 mm).
 - `lens_d`: flat outline of the clear LCD acrylic (2 mm). Same export.
 
 From the command line:
@@ -74,8 +75,9 @@ under the arm is at the bottom. (Early versions were mirrored; fixed.)
 - LCD window: done. Opening = the frame's inner edge (51.8 x 29.6 mm, the frame is tilted ~13° like
   the original); clear 2 mm acrylic D goes in from behind into a pocket 0.6 mm below the frame edge,
   held by a ring like the original's.
-- Logo recess (16.2 mm, 3.3 mm deep, flat floor) and key slot (floor + two sloped sides, straight
-  ends) are clean copies of the original. Still to do: the logo disc itself, and the key: a light
-  opening needs the key LED position from the OEM housing.
+- Logo and key: through-openings like the LCD, each insert (2 mm, B and C) goes in from behind into a
+  pocket 0.6 mm under the opening, held by a ring. Logo: 16.2 mm opening in a 3.3 mm deep round recess.
+  Key: a tapered wedge; its wide end is an arc round the logo circle (recess 12.75 mm, opening 14.3 mm
+  from the logo centre), narrowing to a rounded tip; opening 29 mm long, 7 mm at the wide end.
 - The two LCD-side screw posts are straight from the scan; the full-shell test fit will show if they
   need moving like the other two did.

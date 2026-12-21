@@ -17,7 +17,7 @@ include <cover_geometry.scad>
 
 /* [What to make] */
 // test_slice: arm + buttons + 2 posts.  full: whole cover.  lens_a: 2D outline of the indicator acrylic (export as DXF/SVG).
-part = "test_slice"; // [test_slice, full, lens_a, lens_d]
+part = "test_slice"; // [test_slice, full, lens_a, lens_b, lens_c, lens_d]
 // The test slice keeps the arm side: everything left of X = -slice_x.
 slice_x = 23.6;
 
@@ -243,6 +243,12 @@ module cover() {
 if (part == "lens_a") {
     // Indicator acrylic outline, flat, for laser cutting (export as DXF or SVG).
     win_a_2d(lens_ledge);
+} else if (part == "lens_b") {
+    // Logo insert (2 mm): the logo opening plus the ledge all round.
+    translate(logo_centre) circle(d = logo_diameter + 2 * insert_ledge, $fn = 128);
+} else if (part == "lens_c") {
+    // Key insert (2 mm): the key opening plus the ledge all round.
+    offset(r = insert_ledge, $fn = 48) polygon(key_opening);
 } else if (part == "lens_d") {
     // LCD acrylic (clear, 2 mm): the opening plus the ledge all round. Flat, for laser cutting (DXF/SVG).
     offset(delta = lcd_ledge) polygon(lcd_opening);

@@ -628,28 +628,35 @@ _n,_d=_real_plane(LOGO_FLOOR); LOGO_Z=float(-(_n[0]*LOGO_C[0]+_n[1]*LOGO_C[1]+_d
 print('logo recess: centre (%.2f, %.2f), diameter %.2f mm, floor z %.2f'%(LOGO_C[0],LOGO_C[1],2*LOGO_R,LOGO_Z))
 def logo_recess(g):
     return mf.Manifold.cylinder(80,LOGO_R+g,LOGO_R+g,128).translate([LOGO_C[0],LOGO_C[1],LOGO_Z-g])
-# key slot: floor and two sloped sides (planes) between two end walls fitted to the slot's ends in the scan
-_k=np.isin(labl,[KEY_FLOOR]+KEY_SLOPES)
-_k=ndimage.binary_opening(_k,iterations=2)
-_rows=np.where(_k.any(1))[0]; _L=[];_R=[]
-for r_ in _rows:
-    c_=np.where(_k[r_])[0]; xs_=-gx[r_,c_]; _L.append((xs_.min(),gy[r_,0])); _R.append((xs_.max(),gy[r_,0]))
-_L=np.array(_L);_R=np.array(_R)
-def _fitx(P_):   # x = a*y + b, robust-ish (trim the extremes)
-    a,b=np.polyfit(P_[:,1],P_[:,0],1); r=P_[:,0]-(a*P_[:,1]+b); k=np.abs(r)<2*np.std(r)+0.2; return np.polyfit(P_[k,1],P_[k,0],1)
-KEY_LEFT=_fitx(_L)
-# the right end: only the rows where the slot is full height (below that, the right-most cells trace the slot's
-# slanted lower edge, which the lower sloped face already makes)
-_yfull=np.percentile(_R[:,1],45); KEY_RIGHT=_fitx(_R[_R[:,1]>=_yfull])
-print('key slot: left end x = %.3f*y + %.2f, right end x = %.3f*y + %.2f'%(KEY_LEFT[0],KEY_LEFT[1],KEY_RIGHT[0],KEY_RIGHT[1]))
+# key window: a tapered wedge. Its wide end is an arc round the logo circle (same centre), it narrows to a
+# rounded tip; the sides are the two sloped faces, the bottom the floor (user photo + scan).
+def _circfit(P_):
+    A_=np.c_[2*P_[:,0],2*P_[:,1],np.ones(len(P_))]; sol=np.linalg.lstsq(A_,(P_**2).sum(1),rcond=None)[0]
+    c=sol[:2]; return c,float(np.sqrt(sol[2]+c@c))
+_zt=-(tops[0][0]*gx+tops[0][1]*gy+tops[0][3])/tops[0][2]
+_win=((-gx)>-2)&((-gx)<36)&(gy>14)&(gy<33)
+def _biggest(m):
+    lab_,n_=ndimage.label(m); s_=ndimage.sum(m,lab_,range(1,n_+1)); return lab_==(np.argmax(s_)+1)
+_krec=_biggest(ndimage.binary_opening(_win&np.isfinite(Hraw)&(Hraw<_zt-0.4),iterations=2))
+_kflo=_biggest(ndimage.binary_opening(_win&(labl==KEY_FLOOR),iterations=1))
+def _edge(m): return m&~ndimage.binary_erosion(m)
+_dK=np.hypot(-gx-LOGO_C[0],gy-LOGO_C[1])
+def _left_r(m):     # radius of the wide end's arc round the logo centre
+    e=_edge(m); d=_dK[e]; return float(np.median(d[d<np.percentile(d,8)]))
+KEY_R_OUT=_left_r(_krec); KEY_R_FLOOR=_left_r(_kflo)
+_e=_edge(_krec); _ex=-gx[_e]; _ey=gy[_e]; _sel=_ex>_ex.max()-2.2
+KEY_TIP_C,KEY_TIP_R=_circfit(np.c_[_ex[_sel],_ey[_sel]])
+KEY_FLOOR_XMAX=float((-gx[_kflo]).max())
+print('key window: wide end arcs at %.2f (recess) / %.2f mm (insert) from the logo centre; tip round r %.2f at (%.1f, %.1f)'%(KEY_R_OUT,KEY_R_FLOOR,KEY_TIP_R,KEY_TIP_C[0],KEY_TIP_C[1]))
 def key_recess(g):
     r=above(KEY_FLOOR,g)
     for i in KEY_SLOPES: r=r^above(i,g)
-    a,b=KEY_LEFT; nL=np.array([1.0,-a,0]); nL/=np.linalg.norm(nL[:2])         # keep x - a*y >= b  (right of the left end)
-    a2,b2=KEY_RIGHT; nR=np.array([-1.0,a2,0]); nR/=np.linalg.norm(nR[:2])     # keep x - a2*y <= b2
-    r=r^halfspace(nL,(b-g*np.hypot(1,a))/np.hypot(1,a)*1.0)
-    r=r^halfspace(nR,(-b2-g*np.hypot(1,a2))/np.hypot(1,a2))
-    return r
+    # wide end: everything outside the arc round the logo centre
+    r=r-mf.Manifold.cylinder(80,KEY_R_OUT-g,KEY_R_OUT-g,192).translate([LOGO_C[0],LOGO_C[1],-10])
+    # tip: left of the tip circle's centre, or inside the tip circle
+    tipkeep=BIG.trim_by_plane([-1.0,0,0],-float(KEY_TIP_C[0]))+mf.Manifold.cylinder(80,KEY_TIP_R+g,KEY_TIP_R+g,96).translate([KEY_TIP_C[0],KEY_TIP_C[1],-10])
+    rightof=BIG.trim_by_plane([1.0,0,0],float(LOGO_C[0]))        # only on the key side of the logo
+    return r^tipkeep^rightof
 REC=lcd_recess(0.0)+logo_recess(0.0)+key_recess(0.0)
 KEEP=lcd_recess(T_TOP)+logo_recess(T_TOP)+key_recess(T_TOP)
 # LCD window: the opening is the frame's inner edge (where the four frame faces meet the floor plane); the clear
@@ -672,6 +679,36 @@ def _ext(poly,z0,z1): return mf.Manifold.extrude(to_cs(poly),z1-z0).translate([0
 LCD_OPEN=_ext(_q,_lens_top-0.5,60)
 LCD_POCKET=_ext(_q.buffer(LCD_LEDGE+LCD_CLEAR,join_style=2),-10,_lens_top)
 LCD_RING=_ext(_q.buffer(LCD_LEDGE+LCD_CLEAR+LCD_RING_W,join_style=2),_ring_bot,40)
+# Logo and key: through-openings at the insert's edge, the insert (acrylic B / C) goes in from behind into a pocket
+# just under the opening, held by a ring - the same as the LCD window.
+LOGO_OPEN_2D=sg.Point(*LOGO_C).buffer(LOGO_R,resolution=64)
+_nk,_dk=_real_plane(KEY_FLOOR); KEY_Z=float(-(_nk[0]*16+_nk[1]*25+_dk)/_nk[2])
+def _floor_line(i):   # where sloped face i meets the key floor, as two points
+    return [_plane_line(i,KEY_FLOOR,KEY_Z) for _ in [0]][0]
+def _line_pts(i,z):
+    (n1,d1),(n2,d2)=_real_plane(i),_real_plane(KEY_FLOOR)
+    pts=[]
+    for xx in (-20.0,60.0):   # solve for y at this x on both planes (z from the floor plane)
+        A_=np.array([[n1[1],n1[2]],[n2[1],n2[2]]]); b_=-np.array([d1+n1[0]*xx,d2+n2[0]*xx]); yy,zz=np.linalg.solve(A_,b_); pts.append((xx,yy))
+    return np.array(pts)
+_up=_line_pts(KEY_SLOPES[1],KEY_Z); _lo=_line_pts(KEY_SLOPES[0],KEY_Z)
+_band=sg.Polygon([_lo[0],_lo[1],_up[1],_up[0]]).buffer(0)
+_tipx=KEY_FLOOR_XMAX
+KEY_OPEN_2D=(_band.intersection(sg.box(-50,-50,_tipx,80))
+             .difference(sg.Point(*LOGO_C).buffer(KEY_R_FLOOR,resolution=96)))
+KEY_OPEN_2D=max(getattr(KEY_OPEN_2D,'geoms',[KEY_OPEN_2D]),key=lambda q:q.area)
+_rr=0.5; KEY_OPEN_2D=KEY_OPEN_2D.buffer(-_rr,join_style=1).buffer(_rr,join_style=1)       # soft corners, rounded tip
+print('key opening: %.1f mm long, %.1f mm wide at the wide end; logo opening %.2f mm'%(KEY_OPEN_2D.bounds[2]-KEY_OPEN_2D.bounds[0],
+      max(np.ptp(np.array(KEY_OPEN_2D.intersection(sg.box(x_,-99,x_+0.2,99)).bounds)[[1,3]]) for x_ in [KEY_OPEN_2D.bounds[0]+1.0]),2*LOGO_R))
+INS_LENS_T=2.0; INS_LEDGE=1.5; INS_CLEAR=0.15; INS_FRONT_LIP=0.6; INS_RING_W=1.6; INS_RING_LIP=0.6
+def window_parts(open2d,zf):
+    lt=zf-INS_FRONT_LIP; lb=lt-INS_LENS_T; rb=lb-INS_RING_LIP
+    op=_ext(open2d,lt-0.5,60)
+    pk=_ext(open2d.buffer(INS_LEDGE+INS_CLEAR,join_style=1),-10,lt)
+    rg=_ext(open2d.buffer(INS_LEDGE+INS_CLEAR+INS_RING_W,join_style=1),rb,40)
+    return op,pk,rg
+LOGO_OPEN,LOGO_POCKET,LOGO_RING=window_parts(LOGO_OPEN_2D,LOGO_Z)
+KEY_OPEN,KEY_POCKET,KEY_RING=window_parts(KEY_OPEN_2D,KEY_Z)
 SL=mf.Manifold.cube([140,200,80]).translate([-18-140,-100,-20])
 for tag,clip in [('',None),('_slice',SL)]:
     outer=(roofO-REC)^PO; inner=(roofI-KEEP)^PI
@@ -679,6 +716,7 @@ for tag,clip in [('',None),('_slice',SL)]:
     body=outer-inner
     # LCD window: ring that holds the acrylic, then the pocket (from behind) and the opening
     body=(body+(LCD_RING^outer))-LCD_POCKET-LCD_OPEN
+    body=(body+((LOGO_RING+KEY_RING)^outer))-LOGO_POCKET-KEY_POCKET-LOGO_OPEN-KEY_OPEN
     for nm,Mx in [('cover_outer',outer),('cover_body',body)]:
         t=from_mf(Mx); t.export(f'{REPO}/meshes/{nm}{tag}.stl')
         print(nm+tag,len(t.faces),'watertight',t.is_watertight,'vol',round(t.volume,1))
@@ -688,4 +726,7 @@ with open(f'{REPO}/cover_geometry.scad','a') as fh:
     fh.write('lcd_opening = ['+', '.join('[%.4f, %.4f]'%tuple(q) for q in LCD_QUAD)+'];\n')
     fh.write('lcd_ledge = %.2f;\nlcd_lens_t = %.2f;\n'%(LCD_LEDGE,LCD_LENS_T))
     fh.write('logo_centre = [%.3f, %.3f];\nlogo_diameter = %.3f;\nlogo_floor_z = %.3f;\n'%(LOGO_C[0],LOGO_C[1],2*LOGO_R,LOGO_Z))
+    fh.write('// logo insert B = logo opening + ledge; key insert C = key opening + ledge\n')
+    fh.write('key_opening = ['+', '.join('[%.4f, %.4f]'%tuple(q) for q in np.array(sg.polygon.orient(KEY_OPEN_2D,1.0).exterior.coords)[:-1])+'];\n')
+    fh.write('insert_ledge = %.2f;\n'%INS_LEDGE)
 

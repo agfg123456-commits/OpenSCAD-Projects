@@ -62,9 +62,10 @@ under the arm is at the bottom. (Early versions were mirrored; fixed.)
 
 - Cover height (rim to top face): about 24.5 mm. Tape measure 15/16 in.
 - Top skin 2.4 mm, side walls 3.5 mm, side wall draft 2.3°.
-- Outline: the user's tracing of the bottom half (photo rectified on the letter sheet, scaled to the caliper
-  L = 190.7 / E = 65.44 mm; `scan/bottom-half-tracing-outline.npy`), not the scan, which never saw most walls.
-  The small steps at the top-right corner, LCD end and near the arm tip are real (the scan has them too).
+- Outline: the user's second tracing of the bottom half (dark line only; ruler-scaled photo), rebuilt as straight
+  walls / gentle arcs joined by corner rounds fitted to it (`tools/cad_outline.py`; ignores the pencil slip at
+  the LCD-end corner), then scaled to the caliper L = 190.7 / E = 65.44 mm.
+  `scan/bottom-half-tracing-outline.npy` is that outline in the model frame.
 - Screw posts: on the hole pattern from caliper centre-to-centre distances (`scan/hole_positions_from_caliper.npy`).
 - Rim: 1.5 mm outer lip, 1.2 mm groove (the bottom half's ridge is 0.92 mm) going 3.6 mm up, inner lip set
   back 2.1 mm (all adjustable in the [Rim] settings).

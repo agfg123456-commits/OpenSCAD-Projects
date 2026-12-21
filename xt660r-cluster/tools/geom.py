@@ -307,11 +307,12 @@ Pout=Pout.buffer(0.6,join_style=1).buffer(-1.2,join_style=1).buffer(0.6,join_sty
 # checked against the caliper L = 190.7 and E = 65.44), placed over the scanned outline by a best fit. The scan never
 # saw most of the walls; the tracing is the bottom half itself.
 USE_TRACE=True
+CLEAN_TRACE=True   # the traced outline was rebuilt as walls + corner rounds; skip the clean-up passes below
 if USE_TRACE:
     Pout=sg.polygon.orient(sg.Polygon(np.load('trace_outline_model.npy')).buffer(0),1.0)
     # light clean-up only: the small steps at the top-right corner, the LCD end and near the arm tip are real
     # (the scanned cover has them too, and the caliper end length E needs them)
-    Pout=Pout.buffer(0.25,join_style=1).buffer(-0.5,join_style=1).buffer(0.25,join_style=1).simplify(0.02)
+    Pout=Pout.simplify(0.01)   # already clean: straight walls + corner rounds fitted to the tracing (tools/cad_outline.py)
     print('outline: from the bottom-half tracing, %.1f x %.1f mm'%(Pout.bounds[2]-Pout.bounds[0],Pout.bounds[3]-Pout.bounds[1]))
 Pout=sg.polygon.orient(Pout,1.0)
 _to=np.array([-TIP_OUT[0],TIP_OUT[1]])                                   # real frame, outward at the tip
@@ -372,7 +373,7 @@ def straighten_joint_ends(poly_,j0,jdir,near=7.0,fit=(7.5,14.0)):
             poly_=sg.polygon.orient(sg.Polygon(R if corner is None else np.vstack([R,[corner]])).buffer(0),1.0)
         print('joint end at (%.1f,%.1f): %s, walls %.1f / %.1f deg'%(h[0],h[1],'straight run' if corner is None else 'corner (%.2f,%.2f)'%tuple(corner),np.degrees(np.arctan2(ua[1],ua[0])),np.degrees(np.arctan2(ub[1],ub[0]))))
     return poly_
-Pout=straighten_joint_ends(Pout,np.array([-jc[0],jc[1]]),np.array([-jt[0],jt[1]]))
+Pout=Pout if CLEAN_TRACE else straighten_joint_ends(Pout,np.array([-jc[0],jc[1]]),np.array([-jt[0],jt[1]]))
 # then iron out the remaining tracing bumps (~0.3 mm high, ~1 mm wide) all round: resample every 0.1 mm and
 # smooth along the outline with a 1 mm Gaussian. Straight walls stay straight; it moves the outline by hundredths.
 def smooth_outline(poly_,sigma=1.0,step=0.1):
@@ -382,7 +383,7 @@ def smooth_outline(poly_,sigma=1.0,step=0.1):
     Q=np.c_[gaussian_filter1d(Q[:,0],sigma/step,mode='wrap'),gaussian_filter1d(Q[:,1],sigma/step,mode='wrap')]
     return sg.polygon.orient(sg.Polygon(Q).buffer(0).simplify(0.01),1.0)
 _before=Pout
-Pout=smooth_outline(Pout,sigma=(0.6 if USE_TRACE else 1.0))
+Pout=Pout if CLEAN_TRACE else smooth_outline(Pout,sigma=(0.6 if USE_TRACE else 1.0))
 def fair_long_runs(poly_,x_min=-22.0,corner_r=25.0,st=0.2):
     """Right side only: each long run between corners is replaced by a smooth cubic fitted to it (removes the
     tracing wobble that shows as ripples/streaks on the walls); corners keep their shape; blended over ~3 mm."""
@@ -420,7 +421,7 @@ def fair_long_runs(poly_,x_min=-22.0,corner_r=25.0,st=0.2):
     out=Q*(1-w[:,None])+fit*w[:,None]
     print('outline: %d long runs on the right side faired; largest move %.2f mm'%(done,np.max(np.linalg.norm(out-Q,axis=1))))
     return sg.polygon.orient(sg.Polygon(out).buffer(0).simplify(0.01),1.0)
-Pout=fair_long_runs(Pout,x_min=(-1e9 if USE_TRACE else -22.0))
+Pout=Pout if CLEAN_TRACE else fair_long_runs(Pout,x_min=(-1e9 if USE_TRACE else -22.0))
 # last pass: drop micro back-and-forth points (where pieces of the outline were joined)
 _q=np.array(Pout.exterior.coords)[:-1]; _keep=[]
 for _i in range(len(_q)):

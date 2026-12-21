@@ -83,8 +83,9 @@ under the arm is at the bottom. (Early versions were mirrored; fixed.)
   the original); clear 2 mm acrylic D goes in from behind into a pocket 0.6 mm below the frame edge,
   held by a ring like the original's.
 - Logo and key: through-openings like the LCD, each insert (2 mm, B and C) goes in from behind into a
-  pocket 0.6 mm under the opening, held by a ring. Logo: 16.2 mm opening in a 3.3 mm deep round recess.
-  Key: a tapered wedge; its wide end is an arc round the logo circle (recess 12.75 mm, opening 14.3 mm
-  from the logo centre), narrowing to a rounded tip; opening 29 mm long, 7 mm at the wide end.
+  pocket 0.6 mm under the opening, held by a ring. No hard edges: the logo recess is a cone (31 deg from
+  vertical) from the 15 mm opening up to ~19 mm at the top face; the key wedge's sides are the scanned
+  slopes and both its ends are bevelled at the same ~31 deg (wide end round the logo centre, tip rounded).
+  Inserts: B 18 mm disc, C 24.5 x 9.6 mm wedge.
 - The two LCD-side screw posts are straight from the scan; the full-shell test fit will show if they
   need moving like the other two did.

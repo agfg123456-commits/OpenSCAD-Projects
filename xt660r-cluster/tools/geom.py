@@ -650,8 +650,12 @@ _ex,_ey=-gx[_e],gy[_e]; _A=np.c_[2*_ex,2*_ey,np.ones(len(_ex))]; _sol=np.linalg.
 LOGO_C=_sol[:2]; LOGO_R=float(np.sqrt(_sol[2]+LOGO_C@LOGO_C))
 _n,_d=_real_plane(LOGO_FLOOR); LOGO_Z=float(-(_n[0]*LOGO_C[0]+_n[1]*LOGO_C[1]+_d)/_n[2])
 print('logo recess: centre (%.2f, %.2f), diameter %.2f mm, floor z %.2f'%(LOGO_C[0],LOGO_C[1],2*LOGO_R,LOGO_Z))
+# The logo recess wall is bevelled, not vertical (user; scan: 31 deg from vertical, dr/dz 0.59): a cone from the
+# 15 mm opening at the floor up through the top face.
+LOGO_BEVEL=1/1.695
 def logo_recess(g):
-    return mf.Manifold.cylinder(80,LOGO_R+g,LOGO_R+g,128).translate([LOGO_C[0],LOGO_C[1],LOGO_Z-g])
+    r0=7.5+g; h=12.0
+    return mf.Manifold.cylinder(h,r0,r0+h*LOGO_BEVEL,128).translate([LOGO_C[0],LOGO_C[1],LOGO_Z-g])
 # key window: a tapered wedge. Its wide end is an arc round the logo circle (same centre), it narrows to a
 # rounded tip; the sides are the two sloped faces, the bottom the floor (user photo + scan).
 def _circfit(P_):
@@ -672,13 +676,36 @@ _e=_edge(_krec); _ex=-gx[_e]; _ey=gy[_e]; _sel=_ex>_ex.max()-2.2
 KEY_TIP_C,KEY_TIP_R=_circfit(np.c_[_ex[_sel],_ey[_sel]])
 KEY_FLOOR_XMAX=float((-gx[_kflo]).max())
 print('key window: wide end arcs at %.2f (recess) / %.2f mm (insert) from the logo centre; tip round r %.2f at (%.1f, %.1f)'%(KEY_R_OUT,KEY_R_FLOOR,KEY_TIP_R,KEY_TIP_C[0],KEY_TIP_C[1]))
+# Both ends of the key wedge are bevelled like its sides (user; scan: 0.6 mm rise per mm, ~31 deg):
+#  wide end: a cone round the logo centre, d(z) = (KEY_END_A - z)/KEY_END_S;
+#  tip: a sloped end, x <= KEY_TIP_X0 + (z - KEY_TIP_Z0)/KEY_END_S, rounded in plan by a cone round the tip centre.
+KEY_END_A,KEY_END_S=33.99,0.600
+KEY_TIP_X0,KEY_TIP_Z0=27.3,23.47
+# the floor ends on its centre line at x = KEY_TIP_X0 in a half-round as wide as the floor there
+def _key_floor_edges(x):
+    nf,df=_real_plane(KEY_FLOOR); zf=-(nf[0]*16+nf[1]*25+df)/nf[2]
+    ys=[]
+    for i in KEY_SLOPES:
+        n1,d1=_real_plane(i)
+        A_=np.array([[n1[1],n1[2]],[nf[1],nf[2]]]); b_=-np.array([d1+n1[0]*x,df+nf[0]*x]); ys.append(np.linalg.solve(A_,b_)[0])
+    return min(ys),max(ys)
+from scipy.optimize import brentq
+_xt=brentq(lambda x:x+(lambda e:(e[1]-e[0])/2)(_key_floor_edges(x))-KEY_TIP_X0,10,KEY_TIP_X0)
+_e=_key_floor_edges(_xt); KEY_TIP_RF=(_e[1]-_e[0])/2; KEY_TIP_T=np.array([_xt,(_e[0]+_e[1])/2])
+print('key tip: floor round r %.2f at (%.2f, %.2f)'%(KEY_TIP_RF,*KEY_TIP_T))
+def _cone_down(cx,cy,z0,r0,z1,r1):          # solid between z0 (radius r0) and z1 (radius r1)
+    return mf.Manifold.cylinder(z1-z0,r0,max(r1,0.05),160).translate([cx,cy,z0])
 def key_recess(g):
     r=above(KEY_FLOOR,g)
     for i in KEY_SLOPES: r=r^above(i,g)
-    # wide end: everything outside the arc round the logo centre
-    r=r-mf.Manifold.cylinder(80,KEY_R_OUT-g,KEY_R_OUT-g,192).translate([LOGO_C[0],LOGO_C[1],-10])
-    # tip: left of the tip circle's centre, or inside the tip circle
-    tipkeep=BIG.trim_by_plane([-1.0,0,0],-float(KEY_TIP_C[0]))+mf.Manifold.cylinder(80,KEY_TIP_R+g,KEY_TIP_R+g,96).translate([KEY_TIP_C[0],KEY_TIP_C[1],-10])
+    # wide end: outside the cone round the logo centre (the cone narrows going up)
+    z0,z1=18.0,KEY_END_A-0.1
+    r=r-_cone_down(LOGO_C[0],LOGO_C[1],z0,(KEY_END_A-z0)/KEY_END_S-g,z1,max((KEY_END_A-z1)/KEY_END_S-g,0.05))
+    # tip: a bevelled rounded end - a cone on the slot's centre line, radius KEY_TIP_RF at the floor, widening
+    # going up at the same slope as the wide end; everything before the cone's centre is open
+    T=KEY_TIP_T; zf=KEY_TIP_Z0
+    tipcone=_cone_down(T[0],T[1],zf-3.0,max(KEY_TIP_RF-3.0/KEY_END_S,0.05)+g,zf+12.0,KEY_TIP_RF+12.0/KEY_END_S+g)
+    tipkeep=BIG.trim_by_plane([-1.0,0,0],-float(T[0]))+tipcone
     rightof=BIG.trim_by_plane([1.0,0,0],float(LOGO_C[0]))        # only on the key side of the logo
     return r^tipkeep^rightof
 REC=lcd_recess(0.0)+logo_recess(0.0)+key_recess(0.0)
@@ -729,10 +756,11 @@ def _line_pts(i,z):
 _up=_line_pts(KEY_SLOPES[1],KEY_Z); _lo=_line_pts(KEY_SLOPES[0],KEY_Z)
 _band=sg.Polygon([_lo[0],_lo[1],_up[1],_up[0]]).buffer(0)
 _tipx=KEY_FLOOR_XMAX
-KEY_OPEN_2D=(_band.intersection(sg.box(-50,-50,_tipx,80))
-             .difference(sg.Point(*LOGO_C).buffer(KEY_R_FLOOR,resolution=96)))
+_rt=KEY_TIP_RF
+KEY_OPEN_2D=(_band.intersection(sg.box(-50,-50,KEY_TIP_T[0],80).union(sg.Point(*KEY_TIP_T).buffer(max(_rt,0.3),resolution=48)))
+             .difference(sg.Point(*LOGO_C).buffer((KEY_END_A-KEY_Z)/KEY_END_S,resolution=96)))
 KEY_OPEN_2D=max(getattr(KEY_OPEN_2D,'geoms',[KEY_OPEN_2D]),key=lambda q:q.area)
-_rr=0.5; KEY_OPEN_2D=KEY_OPEN_2D.buffer(-_rr,join_style=1).buffer(_rr,join_style=1)       # soft corners, rounded tip
+_rr=0.4; KEY_OPEN_2D=KEY_OPEN_2D.buffer(-_rr,join_style=1).buffer(_rr,join_style=1)       # soft corners
 print('key opening: %.1f mm long, %.1f mm wide at the wide end; logo opening %.2f mm'%(KEY_OPEN_2D.bounds[2]-KEY_OPEN_2D.bounds[0],
       max(np.ptp(np.array(KEY_OPEN_2D.intersection(sg.box(x_,-99,x_+0.2,99)).bounds)[[1,3]]) for x_ in [KEY_OPEN_2D.bounds[0]+1.0]),LOGO_OPEN_D))
 INS_LENS_T=2.0; INS_LEDGE=1.5; INS_CLEAR=0.15; INS_FRONT_LIP=0.6; INS_RING_W=1.6; INS_RING_LIP=0.6

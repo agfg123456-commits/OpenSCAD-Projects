@@ -761,6 +761,9 @@ KEY_OPEN_2D=(_band.intersection(sg.box(-50,-50,KEY_TIP_T[0],80).union(sg.Point(*
              .difference(sg.Point(*LOGO_C).buffer((KEY_END_A-KEY_Z)/KEY_END_S,resolution=96)))
 KEY_OPEN_2D=max(getattr(KEY_OPEN_2D,'geoms',[KEY_OPEN_2D]),key=lambda q:q.area)
 _rr=0.4; KEY_OPEN_2D=KEY_OPEN_2D.buffer(-_rr,join_style=1).buffer(_rr,join_style=1)       # soft corners
+# no flat lip between the bevels and the opening: the opening reaches a little past where the bevels meet the
+# floor, so every bevel runs straight down into the hole (user)
+KEY_OPEN_2D=KEY_OPEN_2D.buffer(0.35,join_style=1)
 print('key opening: %.1f mm long, %.1f mm wide at the wide end; logo opening %.2f mm'%(KEY_OPEN_2D.bounds[2]-KEY_OPEN_2D.bounds[0],
       max(np.ptp(np.array(KEY_OPEN_2D.intersection(sg.box(x_,-99,x_+0.2,99)).bounds)[[1,3]]) for x_ in [KEY_OPEN_2D.bounds[0]+1.0]),LOGO_OPEN_D))
 INS_LENS_T=2.0; INS_LEDGE=1.5; INS_CLEAR=0.15; INS_FRONT_LIP=0.6; INS_RING_W=1.6; INS_RING_LIP=0.6

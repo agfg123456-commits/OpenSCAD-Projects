@@ -704,7 +704,8 @@ def key_recess(g):
     # tip: a bevelled rounded end - a cone on the slot's centre line, radius KEY_TIP_RF at the floor, widening
     # going up at the same slope as the wide end; everything before the cone's centre is open
     T=KEY_TIP_T; zf=KEY_TIP_Z0
-    tipcone=_cone_down(T[0],T[1],zf-3.0,max(KEY_TIP_RF-3.0/KEY_END_S,0.05)+g,zf+12.0,KEY_TIP_RF+12.0/KEY_END_S+g)
+    za=zf-KEY_TIP_RF*KEY_END_S                 # height where the cone's radius would be zero (its point)
+    tipcone=_cone_down(T[0],T[1],za-g*KEY_END_S,0.02,za+15.0,15.0/KEY_END_S+g)
     tipkeep=BIG.trim_by_plane([-1.0,0,0],-float(T[0]))+tipcone
     rightof=BIG.trim_by_plane([1.0,0,0],float(LOGO_C[0]))        # only on the key side of the logo
     return r^tipkeep^rightof

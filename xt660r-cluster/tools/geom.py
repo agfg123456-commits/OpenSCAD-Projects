@@ -36,6 +36,23 @@ _bad=(~on_arm)&np.isin(L,arm)
 _ok=(~on_arm)&~np.isin(L,arm)
 _idx=ndimage.distance_transform_edt(~_ok,return_distances=False,return_indices=True)
 L=L.copy(); L[_bad]=L[_idx[0][_bad],_idx[1][_bad]]
+# ---- right side (LCD / logo / key): those features are rebuilt as exact solids further down, so their cells take
+# the label of what surrounds them (the top face), and the remaining labels on that side are calmed down
+# (blurred per label, then the strongest wins) so the panel edges come out straight instead of spiky.
+LCD_FLOOR,LCD_BEVELS=1,[12,9,8,7]          # floor (old lens) and the left/right/top/bottom frame faces
+LOGO_FLOOR=14; KEY_FLOOR,KEY_SLOPES=20,[22,25]
+FEATURE=[LCD_FLOOR]+LCD_BEVELS+[LOGO_FLOOR,KEY_FLOOR]+KEY_SLOPES+[30]+[27]   # 27: patchy top-of-wall strip along the top edge
+RIGHT=(-gx)>-20.0                          # real-frame x > -20: well clear of the test slice
+_f=np.isin(L,FEATURE)&RIGHT
+_ok2=(~np.isin(L,FEATURE))&(L>=0)
+_idx2=ndimage.distance_transform_edt(~_ok2,return_distances=False,return_indices=True)
+L[_f]=L[_idx2[0][_f],_idx2[1][_f]]
+_labs=[l for l in np.unique(L[RIGHT]) if l>=0]
+_score=np.stack([ndimage.gaussian_filter((L==l).astype(float),5) for l in _labs])
+_best=np.array(_labs)[np.argmax(_score,0)]
+_fix=RIGHT&(L>=0)&np.isfinite(Hraw)
+L[_fix]=_best[_fix]
+print('right side: feature cells filled',int(_f.sum()),'| labels calmed on',int(_fix.sum()),'cells')
 print('body-side cells re-labelled from arm panels:',int(_bad.sum()))
 # planes of the stretch between the arm joint and the buttons (scan-frame normals)
 i_top=find([-0.01,-0.00,1.00]); i_plat=find([0.02,-0.02,1.00])
@@ -134,7 +151,12 @@ def surface(offset):
             bi=mk[a_]&dl[b_]; bj=mk[b_]&dl[a_]
             if bi.sum()<3 or bj.sum()<3: continue
             if a_<1000 and b_<1000 and abs(tops[a_][:3]@tops[b_][:3])>0.995:
-                PAIRS[(a_,b_)]='step'; continue
+                # right side: nearly parallel neighbours whose heights agree where they meet are one face with a
+                # soft crease, not a raised step (a step there shows up as a stair or a crack)
+                _both_right=(np.mean(-gx[mk[a_]])>-20) and (np.mean(-gx[mk[b_]])>-20)
+                _gap=np.median(np.abs(S[a_][bi|bj]-S[b_][bi|bj])) if (bi|bj).any() else 9
+                if not (_both_right and _gap<0.6):
+                    PAIRS[(a_,b_)]='step'; continue
             convex=np.mean(S[a_][bi]<S[b_][bi])>0.5; band=bi|bj
             # an edge bevel always meets the panel inside it at a ridge
             ea,eb=a_ in EDGE,b_ in EDGE
@@ -350,6 +372,40 @@ def smooth_outline(poly_,sigma=1.0,step=0.1):
     return sg.polygon.orient(sg.Polygon(Q).buffer(0).simplify(0.01),1.0)
 _before=Pout
 Pout=smooth_outline(Pout)
+def fair_long_runs(poly_,x_min=-22.0,corner_r=25.0,st=0.2):
+    """Right side only: each long run between corners is replaced by a smooth cubic fitted to it (removes the
+    tracing wobble that shows as ripples/streaks on the walls); corners keep their shape; blended over ~3 mm."""
+    from scipy.ndimage import gaussian_filter1d, binary_dilation
+    ring=sg.LineString(np.array(poly_.exterior.coords)); L_=ring.length
+    Q=np.array([ring.interpolate(t).coords[0] for t in np.arange(0,L_,st)]); n_=len(Q)
+    S=np.c_[gaussian_filter1d(Q[:,0],4/st,mode='wrap'),gaussian_filter1d(Q[:,1],4/st,mode='wrap')]
+    d=np.gradient(S,axis=0); th=np.unwrap(np.arctan2(d[:,1],d[:,0])); k=np.abs(np.gradient(th))/st
+    corner=k>1/corner_r
+    corner=np.roll(binary_dilation(np.roll(corner,n_//2),iterations=int(2/st)),-n_//2)
+    # runs = consecutive non-corner samples (circular)
+    start=np.argmax(corner); idx=np.roll(np.arange(n_),-start); runs=[];cur=[]
+    for i in idx:
+        if corner[i]:
+            if cur: runs.append(cur); cur=[]
+        else: cur.append(i)
+    if cur: runs.append(cur)
+    out=Q.copy(); w=np.zeros(n_); fit=Q.copy(); done=0
+    for r in runs:
+        r=np.array(r); r=r[Q[r,0]>=x_min]          # only the part on the right side; it blends back in at x_min
+        if len(r)*st<10: continue
+        # keep it one contiguous stretch (the longest)
+        brk=np.where(np.diff(r)!=1)[0]
+        if len(brk): parts=np.split(r,brk+1); r=max(parts,key=len)
+        P_=Q[r]
+        c=P_.mean(0); u=P_[-1]-P_[0]; u/=np.linalg.norm(u); v=np.array([-u[1],u[0]])
+        a=(P_-c)@u; b=(P_-c)@v; co=np.polyfit(a,b,3 if len(r)*st<60 else 4); bf=np.polyval(co,a)
+        fit[r]=c+np.outer(a,u)+np.outer(bf,v)
+        ramp=np.minimum(np.arange(len(r)),np.arange(len(r))[::-1])*st/3.0
+        w[r]=np.clip(ramp,0,1); done+=1
+    out=Q*(1-w[:,None])+fit*w[:,None]
+    print('outline: %d long runs on the right side faired; largest move %.2f mm'%(done,np.max(np.linalg.norm(out-Q,axis=1))))
+    return sg.polygon.orient(sg.Polygon(out).buffer(0).simplify(0.01),1.0)
+Pout=fair_long_runs(Pout)
 print('outline smoothing: max move %.3f mm, area change %.2f mm2'%(_before.exterior.hausdorff_distance(Pout.exterior),Pout.area-_before.area))
 _q=np.array(Pout.exterior.coords)[:-1]; _e1=_q-np.roll(_q,1,0); _e2=np.roll(_q,-1,0)-_q
 _turn=np.degrees(np.abs(np.arctan2(_e1[:,0]*_e2[:,1]-_e1[:,1]*_e2[:,0],(_e1*_e2).sum(1))))
@@ -552,11 +608,84 @@ def round_body_lower_edge(roof,prism):
     return roof-cut
 joint_arm_sign_real=arm_sign
 if EDGE_ROUND_ON: roofO=round_body_lower_edge(roofO,PO)
+# ---- right-side features as exact solids (real frame). A recess is cut from the outside; the same recess grown
+# by the skin thickness is kept out of the hollow, so the skin follows it round.
+def _real_plane(i):
+    n=tops[i][:3].copy(); n[0]=-n[0]; d=tops[i][3]; return n,d       # n.p + d = 0, n up
+def above(i,grow=0.0):
+    n,d=_real_plane(i); return BIG.trim_by_plane(n.tolist(),float(-d-grow))
+def halfspace(n,c):     # keep n.p >= c
+    return BIG.trim_by_plane(list(map(float,n)),float(c))
+def lcd_recess(g):
+    r=above(LCD_FLOOR,g)
+    for i in LCD_BEVELS: r=r^above(i,g)
+    return r
+# logo: a round recess, vertical wall, flat floor. Circle fitted to the edge of the floor in the scan.
+_m=(labl==LOGO_FLOOR); _e=_m&~ndimage.binary_erosion(_m,iterations=1)
+_ex,_ey=-gx[_e],gy[_e]; _A=np.c_[2*_ex,2*_ey,np.ones(len(_ex))]; _sol=np.linalg.lstsq(_A,_ex**2+_ey**2,rcond=None)[0]
+LOGO_C=_sol[:2]; LOGO_R=float(np.sqrt(_sol[2]+LOGO_C@LOGO_C))
+_n,_d=_real_plane(LOGO_FLOOR); LOGO_Z=float(-(_n[0]*LOGO_C[0]+_n[1]*LOGO_C[1]+_d)/_n[2])
+print('logo recess: centre (%.2f, %.2f), diameter %.2f mm, floor z %.2f'%(LOGO_C[0],LOGO_C[1],2*LOGO_R,LOGO_Z))
+def logo_recess(g):
+    return mf.Manifold.cylinder(80,LOGO_R+g,LOGO_R+g,128).translate([LOGO_C[0],LOGO_C[1],LOGO_Z-g])
+# key slot: floor and two sloped sides (planes) between two end walls fitted to the slot's ends in the scan
+_k=np.isin(labl,[KEY_FLOOR]+KEY_SLOPES)
+_k=ndimage.binary_opening(_k,iterations=2)
+_rows=np.where(_k.any(1))[0]; _L=[];_R=[]
+for r_ in _rows:
+    c_=np.where(_k[r_])[0]; xs_=-gx[r_,c_]; _L.append((xs_.min(),gy[r_,0])); _R.append((xs_.max(),gy[r_,0]))
+_L=np.array(_L);_R=np.array(_R)
+def _fitx(P_):   # x = a*y + b, robust-ish (trim the extremes)
+    a,b=np.polyfit(P_[:,1],P_[:,0],1); r=P_[:,0]-(a*P_[:,1]+b); k=np.abs(r)<2*np.std(r)+0.2; return np.polyfit(P_[k,1],P_[k,0],1)
+KEY_LEFT=_fitx(_L)
+# the right end: only the rows where the slot is full height (below that, the right-most cells trace the slot's
+# slanted lower edge, which the lower sloped face already makes)
+_yfull=np.percentile(_R[:,1],45); KEY_RIGHT=_fitx(_R[_R[:,1]>=_yfull])
+print('key slot: left end x = %.3f*y + %.2f, right end x = %.3f*y + %.2f'%(KEY_LEFT[0],KEY_LEFT[1],KEY_RIGHT[0],KEY_RIGHT[1]))
+def key_recess(g):
+    r=above(KEY_FLOOR,g)
+    for i in KEY_SLOPES: r=r^above(i,g)
+    a,b=KEY_LEFT; nL=np.array([1.0,-a,0]); nL/=np.linalg.norm(nL[:2])         # keep x - a*y >= b  (right of the left end)
+    a2,b2=KEY_RIGHT; nR=np.array([-1.0,a2,0]); nR/=np.linalg.norm(nR[:2])     # keep x - a2*y <= b2
+    r=r^halfspace(nL,(b-g*np.hypot(1,a))/np.hypot(1,a)*1.0)
+    r=r^halfspace(nR,(-b2-g*np.hypot(1,a2))/np.hypot(1,a2))
+    return r
+REC=lcd_recess(0.0)+logo_recess(0.0)+key_recess(0.0)
+KEEP=lcd_recess(T_TOP)+logo_recess(T_TOP)+key_recess(T_TOP)
+# LCD window: the opening is the frame's inner edge (where the four frame faces meet the floor plane); the clear
+# acrylic (piece D) goes in from behind into a pocket, its face LCD_FRONT_LIP below the frame edge, held by a ring
+# that hangs down like the original's (inside scan: ring to ~18-19 mm, old lens back at ~20 mm).
+LCD_LENS_T=2.0; LCD_LEDGE=1.5; LCD_CLEAR=0.15; LCD_FRONT_LIP=0.6; LCD_RING_W=1.6; LCD_RING_LIP=0.6
+def _plane_line(i,j,z):
+    (n1,d1),(n2,d2)=_real_plane(i),_real_plane(j)
+    A_=np.array([[n1[0],n1[1]],[n2[0],n2[1]]]); b_=-np.array([d1+n1[2]*z,d2+n2[2]*z]); return np.linalg.solve(A_,b_)
+_nf,_df=_real_plane(LCD_FLOOR)
+def _floor_z(x,y): return -(_nf[0]*x+_nf[1]*y+_df)/_nf[2]
+LCD_Z=float(_floor_z(26.0,-3.0))
+order=[12,8,9,7]                      # left, top, right, bottom: corners between neighbours
+LCD_QUAD=np.array([_plane_line(order[k],order[(k+1)%4],LCD_Z) for k in range(4)])
+LCD_QUAD=np.array(sg.polygon.orient(sg.Polygon(LCD_QUAD),1.0).exterior.coords)[:-1]
+_q=sg.Polygon(LCD_QUAD)
+print('LCD opening: %.1f x %.1f mm (frame inner edge at z %.2f)'%tuple(list(np.sort([np.linalg.norm(LCD_QUAD[1]-LCD_QUAD[0]),np.linalg.norm(LCD_QUAD[2]-LCD_QUAD[1])])[::-1])+[LCD_Z]))
+_lens_top=LCD_Z-LCD_FRONT_LIP; _lens_bot=_lens_top-LCD_LENS_T; _ring_bot=_lens_bot-LCD_RING_LIP
+def _ext(poly,z0,z1): return mf.Manifold.extrude(to_cs(poly),z1-z0).translate([0,0,z0])
+LCD_OPEN=_ext(_q,_lens_top-0.5,60)
+LCD_POCKET=_ext(_q.buffer(LCD_LEDGE+LCD_CLEAR,join_style=2),-10,_lens_top)
+LCD_RING=_ext(_q.buffer(LCD_LEDGE+LCD_CLEAR+LCD_RING_W,join_style=2),_ring_bot,40)
 SL=mf.Manifold.cube([140,200,80]).translate([-18-140,-100,-20])
 for tag,clip in [('',None),('_slice',SL)]:
-    outer=roofO^PO; inner=roofI^PI
+    outer=(roofO-REC)^PO; inner=(roofI-KEEP)^PI
     if clip is not None: outer=outer^clip; inner=inner^clip
     body=outer-inner
+    # LCD window: ring that holds the acrylic, then the pocket (from behind) and the opening
+    body=(body+(LCD_RING^outer))-LCD_POCKET-LCD_OPEN
     for nm,Mx in [('cover_outer',outer),('cover_body',body)]:
         t=from_mf(Mx); t.export(f'{REPO}/meshes/{nm}{tag}.stl')
         print(nm+tag,len(t.faces),'watertight',t.is_watertight,'vol',round(t.volume,1))
+# LCD lens (piece D) outline for the .scad / DXF: the opening grown by the ledge
+with open(f'{REPO}/cover_geometry.scad','a') as fh:
+    fh.write('\n// LCD window: opening (frame inner edge) and the clear acrylic D (opening + ledge), real frame\n')
+    fh.write('lcd_opening = ['+', '.join('[%.4f, %.4f]'%tuple(q) for q in LCD_QUAD)+'];\n')
+    fh.write('lcd_ledge = %.2f;\nlcd_lens_t = %.2f;\n'%(LCD_LEDGE,LCD_LENS_T))
+    fh.write('logo_centre = [%.3f, %.3f];\nlogo_diameter = %.3f;\nlogo_floor_z = %.3f;\n'%(LOGO_C[0],LOGO_C[1],2*LOGO_R,LOGO_Z))
+

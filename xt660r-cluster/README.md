@@ -23,13 +23,17 @@ Open `xt660r_cover.scad` in OpenSCAD and set `part`:
 - `test_slice`: the arm, the button area and two screw posts. Print this first to check the fit.
 - `full`: the whole cover.
 - `lens_a`: flat outline of the indicator acrylic. Render (F6), then export as DXF or SVG.
+- `lens_d`: flat outline of the clear LCD acrylic (2 mm). Same export.
 
 From the command line:
 
 ```
 openscad -o test_slice.stl -D 'part="test_slice"' xt660r_cover.scad
 openscad -o lens_a.dxf     -D 'part="lens_a"'     xt660r_cover.scad
+openscad -o lens_d.dxf     -D 'part="lens_d"'     xt660r_cover.scad
 ```
+
+`python tools/build_stl.py full` writes `prints/xt660r_full.stl` (the whole shell).
 
 Use OpenSCAD 2024 or newer with the Manifold backend (Preferences → Advanced → Backend: Manifold).
 OpenSCAD 2021.01 (CGAL) fails on these meshes. Without a recent OpenSCAD, build the STL with the
@@ -40,6 +44,13 @@ same settings using `python tools/build_stl.py test_slice` (needs `pip install t
 - Rim down on the bed, supports inside (tree supports), 0.2 mm layers, 4 walls.
 - Check: rim sits flat on the bottom half, both screw posts line up, rubber buttons drop in and
   click, the acrylic (or a 2 mm card stand-in) sits flat in the window pocket.
+
+## Printing the whole shell (PETG)
+
+- Same settings as the slice: rim down, tree supports inside (the whole underside of the top is an
+  overhang), 0.2 mm layers, 4 walls. About 190 x 90 x 30 mm.
+- Check as for the slice, plus: the two LCD-side posts line up, and a 2 mm card cut to
+  `prints/lens_d_outline.dxf` drops into the LCD pocket from behind.
 
 ## Orientation
 
@@ -60,5 +71,11 @@ under the arm is at the bottom. (Early versions were mirrored; fixed.)
 
 - The 6-cell light divider behind window A needs the LED / light-tube positions from the OEM
   housing.
-- Logo recess, key window and LCD window still have the scanned Chinese shapes. Next step: redesign
-  them for the logo disc, key acrylic and clear LCD acrylic.
+- LCD window: done. Opening = the frame's inner edge (51.8 x 29.6 mm, the frame is tilted ~13° like
+  the original); clear 2 mm acrylic D goes in from behind into a pocket 0.6 mm below the frame edge,
+  held by a ring like the original's.
+- Logo recess (16.2 mm, 3.3 mm deep, flat floor) and key slot (floor + two sloped sides, straight
+  ends) are clean copies of the original. Still to do: the logo disc itself, and the key: a light
+  opening needs the key LED position from the OEM housing.
+- The two LCD-side screw posts are straight from the scan; the full-shell test fit will show if they
+  need moving like the other two did.

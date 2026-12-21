@@ -35,21 +35,15 @@ with open(out, 'w') as fh:
     # Window A now comes from cover_geometry.scad (tools/geom.py): the arm's flat top shrunk by a border.
     fh.write('// Screw posts: [x, y, outer diameter, tip z, stop at the inner lip?, rib end x, rib end y]\n')
     fh.write('// tip z is ignored when the post stops at the inner lip. The rib runs from the post to the inside wall.\n')
-    # test fit 2: the tall post by the logo sat toward the upper-left of its hole (seen from the back): moved 1 mm
-    # toward the lower-right (seen from the back = -x, -y from the front) and made 2 mm taller (tip -0.2 -> -2.2)
-    A_MOVE = np.array([-0.53, -0.85]) * 1.0
-    # test fit 3: seen from the back the post still sat 2-3 mm RIGHT of the hole's centre (up/down was fine):
-    # move it 2.5 mm left seen from the back = +x seen from the front (toward the LCD)
-    A_MOVE = A_MOVE + np.array([2.5, 0.0])
-    # test fit 4: the post had to come up ~3 mm (toward the cover's top edge)
-    A_MOVE = A_MOVE + np.array([0.0, 3.0])
-    fh.write(f'post_logo_side = [{-29.00 + A_MOVE[0]:.2f}, {22.50 + A_MOVE[1]:.2f}, 6.2, -2.2, false, -29.89, 33.66];\n')
-    # test fit 1: the arm-tip screw hole had to come 2 mm toward the body;
-    # test fit 2: and 1 mm down (seen from the back), i.e. toward the arm's lower wall
-    B_MOVE = np.array([2.0, 0.0]) + np.array([0.18, -0.98]) * 1.0
-    fh.write(f'post_arm_tip   = [{tip[0] + B_MOVE[0]:.2f}, {tip[1] + B_MOVE[1]:.2f}, 7.2, 2.9, true, undef, undef];\n')
-    fh.write('post_lcd_top   = [62.50, 24.40, 6.2, -0.2, false, 65.30, 31.48];\n')
-    fh.write('post_lcd_bottom= [4.60, -34.70, 6.2, -0.2, false, -2.59, -41.16];\n\n')
+    # Screw posts at the bottom half's holes. The hole pattern comes from the user's caliper (centre-to-centre
+    # 1-2 83.7, 2-3 91.6, 3-4 80.5, 4-1 109.2, 1-3 170.6, 2-4 64.5 mm; solved to 0.04 mm), placed by a best fit
+    # weighted on posts 1 and 2, which earlier test prints had already moved onto their holes.
+    # (History: post 2 was moved by test fits 2-4, post 1 by test fits 1-2, before the caliper numbers came.)
+    Hh = np.load(os.path.join(os.path.dirname(__file__), '..', 'scan', 'hole_positions_from_caliper.npy'))
+    fh.write(f'post_logo_side = [{Hh[1,0]:.2f}, {Hh[1,1]:.2f}, 6.2, -2.2, false, -31.90, 31.64];\n')
+    fh.write(f'post_arm_tip   = [{Hh[0,0]:.2f}, {Hh[0,1]:.2f}, 7.2, 2.9, true, undef, undef];\n')
+    fh.write(f'post_lcd_top   = [{Hh[2,0]:.2f}, {Hh[2,1]:.2f}, 6.2, -0.2, false, 64.17, 31.26];\n')
+    fh.write(f'post_lcd_bottom= [{Hh[3,0]:.2f}, {Hh[3,1]:.2f}, 6.2, -0.2, false, -3.32, -39.28];\n\n')
     R = np.load(os.path.join(os.path.dirname(__file__), '..', 'scan', 'rubber_buttons_fit.npy'))
     L_, W_, n_ = R[:, 2].mean(), R[:, 3].mean(), R[:, 5].mean()
     fh.write('// Rubber buttons, fitted to the rubber outline in the scan (both the same size):\n')

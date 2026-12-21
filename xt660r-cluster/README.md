@@ -62,7 +62,13 @@ under the arm is at the bottom. (Early versions were mirrored; fixed.)
 
 - Cover height (rim to top face): about 24.5 mm. Tape measure 15/16 in.
 - Top skin 2.4 mm, side walls 3.5 mm, side wall draft 2.3°.
-- Rim: 1.4 mm outer lip, 1.4 mm groove going 3.6 mm up, inner lip set back 2.1 mm (all adjustable in the [Rim] settings).
+- Outline: the user's tracing of the bottom half (photo rectified on the letter sheet, scaled to the caliper
+  L = 190.7 / E = 65.44 mm; `scan/bottom-half-tracing-outline.npy`), not the scan, which never saw most walls.
+  The small steps at the top-right corner, LCD end and near the arm tip are real (the scan has them too).
+- Screw posts: on the hole pattern from caliper centre-to-centre distances (`scan/hole_positions_from_caliper.npy`).
+- Rim: 1.5 mm outer lip, 1.2 mm groove (the bottom half's ridge is 0.92 mm) going 3.6 mm up, inner lip set
+  back 2.1 mm (all adjustable in the [Rim] settings).
+- LCD opening 53.6 x 31.4 mm (caliper on the original: 54 x 31.5); logo opening 15 mm (caliper).
 - Window A opening: fitted to tape measurements (see `scan/README.md`).
 - Screw posts and buttons: from the inside scan. Button holes have a 1 mm ridge (1 mm in from the
   hole outline), flat, its top level with the lowest point of the hole edge; the rubber clips onto it.

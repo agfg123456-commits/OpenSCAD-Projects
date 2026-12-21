@@ -303,14 +303,25 @@ Pout=sg.polygon.orient(sg.Polygon(mirror_pts(np.array(poly.exterior.coords)[:-1]
 # remove the saw-tooth left by pixel tracing (anything under ~0.6 mm): close then open, then thin the points.
 # Without this the draft step pushes zig-zag corners far inward and notches the walls.
 Pout=Pout.buffer(0.6,join_style=1).buffer(-1.2,join_style=1).buffer(0.6,join_style=1).simplify(0.02)
+# ---- the outline comes from the user's tracing of the bottom half (photo rectified on the letter-size sheet, scale
+# checked against the caliper L = 190.7 and E = 65.44), placed over the scanned outline by a best fit. The scan never
+# saw most of the walls; the tracing is the bottom half itself.
+USE_TRACE=True
+if USE_TRACE:
+    Pout=sg.polygon.orient(sg.Polygon(np.load('trace_outline_model.npy')).buffer(0),1.0)
+    # light clean-up only: the small steps at the top-right corner, the LCD end and near the arm tip are real
+    # (the scanned cover has them too, and the caliper end length E needs them)
+    Pout=Pout.buffer(0.25,join_style=1).buffer(-0.5,join_style=1).buffer(0.25,join_style=1).simplify(0.02)
+    print('outline: from the bottom-half tracing, %.1f x %.1f mm'%(Pout.bounds[2]-Pout.bounds[0],Pout.bounds[3]-Pout.bounds[1]))
 Pout=sg.polygon.orient(Pout,1.0)
 _to=np.array([-TIP_OUT[0],TIP_OUT[1]])                                   # real frame, outward at the tip
 _tip_line=max(np.array(Pout.exterior.coords)@_to)                        # current end of the arm
 _half=sg.Polygon(np.array([[-1,-1],[1,-1],[1,1],[-1,1]])*400).intersection(
       sg.Polygon([ _to*(_tip_line-TIP_IN)+np.array([-_to[1],_to[0]])*400, _to*(_tip_line-TIP_IN)-np.array([-_to[1],_to[0]])*400,
                    _to*(_tip_line-TIP_IN)-np.array([-_to[1],_to[0]])*400-_to*800, _to*(_tip_line-TIP_IN)+np.array([-_to[1],_to[0]])*400-_to*800]))
-Pout=sg.polygon.orient(Pout.intersection(_half),1.0)
-print('arm tip: end moved in by %.1f mm'%TIP_IN)
+if not USE_TRACE:   # the tracing already has the real tip; the tip's sloped face and the window still move in
+    Pout=sg.polygon.orient(Pout.intersection(_half),1.0)
+    print('arm tip: end moved in by %.1f mm'%TIP_IN)
 ROUND_JOINT_CORNER_IN_PLAN=True    # the bend where the arm's lower wall turns into the body's: smooth curve fitted to the scan
 def straighten_joint_ends(poly_,j0,jdir,near=7.0,fit=(7.5,14.0)):
     """Where the arm/body joint meets the outline, the traced outline has a cluster of tiny zig-zags. Replace the
@@ -371,7 +382,7 @@ def smooth_outline(poly_,sigma=1.0,step=0.1):
     Q=np.c_[gaussian_filter1d(Q[:,0],sigma/step,mode='wrap'),gaussian_filter1d(Q[:,1],sigma/step,mode='wrap')]
     return sg.polygon.orient(sg.Polygon(Q).buffer(0).simplify(0.01),1.0)
 _before=Pout
-Pout=smooth_outline(Pout)
+Pout=smooth_outline(Pout,sigma=(0.6 if USE_TRACE else 1.0))
 def fair_long_runs(poly_,x_min=-22.0,corner_r=25.0,st=0.2):
     """Right side only: each long run between corners is replaced by a smooth cubic fitted to it (removes the
     tracing wobble that shows as ripples/streaks on the walls); corners keep their shape; blended over ~3 mm."""
@@ -398,14 +409,26 @@ def fair_long_runs(poly_,x_min=-22.0,corner_r=25.0,st=0.2):
         if len(brk): parts=np.split(r,brk+1); r=max(parts,key=len)
         P_=Q[r]
         c=P_.mean(0); u=P_[-1]-P_[0]; u/=np.linalg.norm(u); v=np.array([-u[1],u[0]])
-        a=(P_-c)@u; b=(P_-c)@v; co=np.polyfit(a,b,3 if len(r)*st<60 else 4); bf=np.polyval(co,a)
+        a=(P_-c)@u; b=(P_-c)@v; bf=None
+        for deg in range(3,9):          # the lowest-order smooth curve that stays within 0.35 mm of the outline
+            co=np.polyfit(a,b,deg); t_=np.polyval(co,a)
+            if np.max(np.abs(t_-b))<0.35: bf=t_; break
+        if bf is None: continue
         fit[r]=c+np.outer(a,u)+np.outer(bf,v)
         ramp=np.minimum(np.arange(len(r)),np.arange(len(r))[::-1])*st/3.0
         w[r]=np.clip(ramp,0,1); done+=1
     out=Q*(1-w[:,None])+fit*w[:,None]
     print('outline: %d long runs on the right side faired; largest move %.2f mm'%(done,np.max(np.linalg.norm(out-Q,axis=1))))
     return sg.polygon.orient(sg.Polygon(out).buffer(0).simplify(0.01),1.0)
-Pout=fair_long_runs(Pout)
+Pout=fair_long_runs(Pout,x_min=(-1e9 if USE_TRACE else -22.0))
+# last pass: drop micro back-and-forth points (where pieces of the outline were joined)
+_q=np.array(Pout.exterior.coords)[:-1]; _keep=[]
+for _i in range(len(_q)):
+    _a,_b,_c=_q[_i-1],_q[_i],_q[(_i+1)%len(_q)]
+    _e1,_e2=_b-_a,_c-_b; _t=np.degrees(abs(np.arctan2(_e1[0]*_e2[1]-_e1[1]*_e2[0],_e1@_e2)))
+    if _t>40 and min(np.linalg.norm(_e1),np.linalg.norm(_e2))<0.2: continue
+    _keep.append(_b)
+Pout=sg.polygon.orient(sg.Polygon(_keep).buffer(0),1.0)
 print('outline smoothing: max move %.3f mm, area change %.2f mm2'%(_before.exterior.hausdorff_distance(Pout.exterior),Pout.area-_before.area))
 _q=np.array(Pout.exterior.coords)[:-1]; _e1=_q-np.roll(_q,1,0); _e2=np.roll(_q,-1,0)-_q
 _turn=np.degrees(np.abs(np.arctan2(_e1[:,0]*_e2[:,1]-_e1[:,1]*_e2[:,0],(_e1*_e2).sum(1))))
@@ -668,9 +691,19 @@ def _plane_line(i,j,z):
     A_=np.array([[n1[0],n1[1]],[n2[0],n2[1]]]); b_=-np.array([d1+n1[2]*z,d2+n2[2]*z]); return np.linalg.solve(A_,b_)
 _nf,_df=_real_plane(LCD_FLOOR)
 def _floor_z(x,y): return -(_nf[0]*x+_nf[1]*y+_df)/_nf[2]
-LCD_Z=float(_floor_z(26.0,-3.0))
 order=[12,8,9,7]                      # left, top, right, bottom: corners between neighbours
-LCD_QUAD=np.array([_plane_line(order[k],order[(k+1)%4],LCD_Z) for k in range(4)])
+# The opening is where the four frame faces reach the height LCD_Z. The user's caliper on the original window:
+# 54 x 31.5 mm - pick the height at which the frame's inner edge has that size.
+LCD_OPEN_WANT=(54.0,31.5)
+def _quad_at(z):
+    Q_=np.array([_plane_line(order[k],order[(k+1)%4],z) for k in range(4)])
+    e=[np.linalg.norm(Q_[(k+1)%4]-Q_[k]) for k in range(4)]; return Q_,((e[0]+e[2])/2,(e[1]+e[3])/2)
+def _err(z):
+    _,(a,b)=_quad_at(z); L_,S_=max(a,b),min(a,b); return (L_-LCD_OPEN_WANT[0])**2+(S_-LCD_OPEN_WANT[1])**2
+from scipy.optimize import minimize_scalar
+LCD_Z=float(minimize_scalar(_err,bounds=(20.0,27.0),method='bounded').x)
+LCD_QUAD,_dims=_quad_at(LCD_Z)
+print('LCD frame inner edge at z %.2f (scan floor was %.2f): %.1f x %.1f'%(LCD_Z,float(_floor_z(26.0,-3.0)),max(_dims),min(_dims)))
 LCD_QUAD=np.array(sg.polygon.orient(sg.Polygon(LCD_QUAD),1.0).exterior.coords)[:-1]
 _q=sg.Polygon(LCD_QUAD)
 print('LCD opening: %.1f x %.1f mm (frame inner edge at z %.2f)'%tuple(list(np.sort([np.linalg.norm(LCD_QUAD[1]-LCD_QUAD[0]),np.linalg.norm(LCD_QUAD[2]-LCD_QUAD[1])])[::-1])+[LCD_Z]))
@@ -681,7 +714,8 @@ LCD_POCKET=_ext(_q.buffer(LCD_LEDGE+LCD_CLEAR,join_style=2),-10,_lens_top)
 LCD_RING=_ext(_q.buffer(LCD_LEDGE+LCD_CLEAR+LCD_RING_W,join_style=2),_ring_bot,40)
 # Logo and key: through-openings at the insert's edge, the insert (acrylic B / C) goes in from behind into a pocket
 # just under the opening, held by a ring - the same as the LCD window.
-LOGO_OPEN_2D=sg.Point(*LOGO_C).buffer(LOGO_R,resolution=64)
+LOGO_OPEN_D=15.0     # user's caliper on the original logo window
+LOGO_OPEN_2D=sg.Point(*LOGO_C).buffer(LOGO_OPEN_D/2,resolution=64)
 _nk,_dk=_real_plane(KEY_FLOOR); KEY_Z=float(-(_nk[0]*16+_nk[1]*25+_dk)/_nk[2])
 def _floor_line(i):   # where sloped face i meets the key floor, as two points
     return [_plane_line(i,KEY_FLOOR,KEY_Z) for _ in [0]][0]
@@ -699,7 +733,7 @@ KEY_OPEN_2D=(_band.intersection(sg.box(-50,-50,_tipx,80))
 KEY_OPEN_2D=max(getattr(KEY_OPEN_2D,'geoms',[KEY_OPEN_2D]),key=lambda q:q.area)
 _rr=0.5; KEY_OPEN_2D=KEY_OPEN_2D.buffer(-_rr,join_style=1).buffer(_rr,join_style=1)       # soft corners, rounded tip
 print('key opening: %.1f mm long, %.1f mm wide at the wide end; logo opening %.2f mm'%(KEY_OPEN_2D.bounds[2]-KEY_OPEN_2D.bounds[0],
-      max(np.ptp(np.array(KEY_OPEN_2D.intersection(sg.box(x_,-99,x_+0.2,99)).bounds)[[1,3]]) for x_ in [KEY_OPEN_2D.bounds[0]+1.0]),2*LOGO_R))
+      max(np.ptp(np.array(KEY_OPEN_2D.intersection(sg.box(x_,-99,x_+0.2,99)).bounds)[[1,3]]) for x_ in [KEY_OPEN_2D.bounds[0]+1.0]),LOGO_OPEN_D))
 INS_LENS_T=2.0; INS_LEDGE=1.5; INS_CLEAR=0.15; INS_FRONT_LIP=0.6; INS_RING_W=1.6; INS_RING_LIP=0.6
 def window_parts(open2d,zf):
     lt=zf-INS_FRONT_LIP; lb=lt-INS_LENS_T; rb=lb-INS_RING_LIP
@@ -726,6 +760,7 @@ with open(f'{REPO}/cover_geometry.scad','a') as fh:
     fh.write('lcd_opening = ['+', '.join('[%.4f, %.4f]'%tuple(q) for q in LCD_QUAD)+'];\n')
     fh.write('lcd_ledge = %.2f;\nlcd_lens_t = %.2f;\n'%(LCD_LEDGE,LCD_LENS_T))
     fh.write('logo_centre = [%.3f, %.3f];\nlogo_diameter = %.3f;\nlogo_floor_z = %.3f;\n'%(LOGO_C[0],LOGO_C[1],2*LOGO_R,LOGO_Z))
+    fh.write('logo_opening_diameter = %.3f;\n'%LOGO_OPEN_D)
     fh.write('// logo insert B = logo opening + ledge; key insert C = key opening + ledge\n')
     fh.write('key_opening = ['+', '.join('[%.4f, %.4f]'%tuple(q) for q in np.array(sg.polygon.orient(KEY_OPEN_2D,1.0).exterior.coords)[:-1])+'];\n')
     fh.write('insert_ledge = %.2f;\n'%INS_LEDGE)

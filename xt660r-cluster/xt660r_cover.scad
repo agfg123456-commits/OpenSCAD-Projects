@@ -27,9 +27,9 @@ rim_z = 2.9;
 // Rim profile, measured in from the outside edge (the walls are 3.5 mm thick):
 //   outer lip (full height) | groove | inner lip (shorter) | inside
 // Width of the outer lip.
-rim_outer_lip = 1.4;
+rim_outer_lip = 1.5;
 // Width of the groove between the two lips.
-rim_groove_w = 1.4;
+rim_groove_w = 1.2;   // the bottom half's ridge is 0.92 mm (caliper): 0.14 mm clearance each side
 // How far the groove goes up into the wall, from the rim face.
 rim_groove_depth = 3.6;
 // How far the inner lip sits back (up) from the rim face.
@@ -245,7 +245,7 @@ if (part == "lens_a") {
     win_a_2d(lens_ledge);
 } else if (part == "lens_b") {
     // Logo insert (2 mm): the logo opening plus the ledge all round.
-    translate(logo_centre) circle(d = logo_diameter + 2 * insert_ledge, $fn = 128);
+    translate(logo_centre) circle(d = logo_opening_diameter + 2 * insert_ledge, $fn = 128);
 } else if (part == "lens_c") {
     // Key insert (2 mm): the key opening plus the ledge all round.
     offset(r = insert_ledge, $fn = 48) polygon(key_opening);

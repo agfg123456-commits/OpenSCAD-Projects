@@ -313,6 +313,11 @@ if USE_TRACE:
     # light clean-up only: the small steps at the top-right corner, the LCD end and near the arm tip are real
     # (the scanned cover has them too, and the caliper end length E needs them)
     Pout=Pout.simplify(0.01)   # already clean: straight walls + corner rounds fitted to the tracing (tools/cad_outline.py)
+    # The tracing is the BOTTOM half. The cover fits over it, so its outline is the bottom half's grown outward.
+    # 1.0 mm is what the test slice you approved had along the arm (0.6-1.5 mm, about 1.0 square to the wall),
+    # with the groove 1.5-2.7 mm in from the cover's edge; that groove stays where it was relative to the cover edge.
+    COVER_OVERHANG=1.0
+    Pout=Pout.buffer(COVER_OVERHANG,join_style=1,resolution=32).simplify(0.01)
     print('outline: from the bottom-half tracing, %.1f x %.1f mm'%(Pout.bounds[2]-Pout.bounds[0],Pout.bounds[3]-Pout.bounds[1]))
 Pout=sg.polygon.orient(Pout,1.0)
 _to=np.array([-TIP_OUT[0],TIP_OUT[1]])                                   # real frame, outward at the tip

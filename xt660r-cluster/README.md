@@ -89,3 +89,9 @@ under the arm is at the bottom. (Early versions were mirrored; fixed.)
   Inserts: B 18 mm disc, C 24.5 x 9.6 mm wedge.
 - The two LCD-side screw posts are straight from the scan; the full-shell test fit will show if they
   need moving like the other two did.
+
+### Cover outline vs the bottom half
+`scan/bottom-half-tracing-outline.npy` is the **bottom half** (tracing fitted to the caliper L, E, H, W).
+The cover's outline is that grown outward by `COVER_OVERHANG` = 1.0 mm (tools/geom.py), the overhang the
+approved test slice had along the arm. The rim groove stays 1.5-2.7 mm in from the cover's edge, so it sits
+0.5-1.7 mm in from the bottom half's outer edge. See `scan/cover-over-bottom-section.png`.

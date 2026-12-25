@@ -37,8 +37,20 @@ knuckle_r    = 5;
 knuckle_a    = 5;         // width of the two outer knuckles
 knuckle_b    = 8;         // width of the middle knuckle
 
+/* [Dough cutter] */
+// The cutter makes the flat, OPEN dough shape. It is bigger than the open
+// mold because the dough has to curve over the filling and still reach past
+// the trimming edge. The mold trims whatever is left over.
+fill_bulge   = 10;        // how far the filling domes out on each side of the seal
+trim_extra   = 3.5;       // dough left past the trimming edge once filled
+side_extra   = 8;         // square only: extra at each hinge end (keeps off the hinge)
+cut_h        = 15;        // cutter height
+cut_wall     = 1.6;       // wall thickness, tapering to edge_t at the cutting edge
+grip_w       = 6;         // rim you press on
+grip_h       = 3;
+
 /* [Output] */
-part         = "both";    // [both, a, b, hinge_test]
+part         = "both";    // [both, a, b, hinge_test, cutter]
 close_angle  = 0;         // 0 = open as printed, 180 = closed (preview only)
 
 /* [Hidden] */
@@ -154,7 +166,39 @@ module half_b()
 
 module both() { color("Goldenrod") half_a(); color("SteelBlue") half_b(); }
 
-if (part == "a") half_a();
+// ---------- dough cutter -------------------------------------------------
+// Extra dough past the mold, per fold-to-edge side: the length a shallow arc
+// gains over its flat width (8/3 * rise^2 / width), plus the trim allowance.
+end_extra = ceil(8/3 * fill_bulge*fill_bulge / len_y + trim_extra);
+dough_w   = shape == "round" ? round_d + 2*end_extra : square_w + 2*side_extra;
+dough_l   = shape == "round" ? dough_w : 2*(square_l + end_extra);
+
+module dough(o = 0) offset(delta = o)
+    if (shape == "round") circle(d = dough_w, $fn = 180);
+    else offset(r = corner_r + side_extra)
+        square([dough_w, dough_l] - 2*(corner_r + side_extra)*[1, 1], center = true);
+
+// Printed rim down, cutting edge up. The inside is straight, so the dough
+// comes out exactly dough_w x dough_l; the taper is on the outside.
+module cutter() {
+    echo(str("CUTTER: dough ", dough_w, " x ", dough_l));
+    difference() {
+        union() {
+            linear_extrude(grip_h) dough(grip_w);
+            linear_extrude(cut_h - 5) dough(cut_wall);
+            hull() {
+                translate([0, 0, cut_h - 5 - eps]) linear_extrude(eps) dough(cut_wall);
+                translate([0, 0, cut_h - eps]) linear_extrude(eps) dough(edge_t);
+            }
+        }
+        translate([0, 0, -1]) linear_extrude(cut_h + 2) dough();
+    }
+    // cross bar: keeps the walls from flexing, and shows where the fold goes
+    translate([-dough_w/2 - 1, -5, 0]) cube([dough_w + 2, 10, grip_h]);
+}
+
+if (part == "cutter") cutter();
+else if (part == "a") half_a();
 else if (part == "b") half_b();
 else if (part == "hinge_test")
     // one hinge on its own, to check it frees up before the full print

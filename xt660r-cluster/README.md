@@ -103,3 +103,7 @@ approved test slice had along the arm. The rim groove stays 1.5-2.7 mm in from t
 - The arm's end wall came in 1.5 mm (`TIP_END_IN`, tools/geom.py).
 - The arm-tip screw hole is 7 mm deep (`post_tip_hole_depth`), because the sloped end face is right above it.
 - `scan/fit-check-on-photos.png`: old (red) and new (green) positions drawn on the photos.
+
+### Full-shell test fit 2
+Outline confirmed; holes 1 and 3 confirmed. Hole 2 moved 1.5 mm and hole 4 moved 1.8 mm toward the LCD (left, seen from
+the back). The distances between the four posts now match the original cover's scan within 1.1 mm (four of six within 0.5 mm).

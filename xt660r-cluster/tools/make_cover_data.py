@@ -39,7 +39,9 @@ with open(out, 'w') as fh:
     # The other three were re-measured from the photo of that print on the bottom half: camera fitted to the print's
     # known blue edge, then each hole read off in the cover's frame. The original cover's own posts (scan, +1 %) agree
     # within about 0.5 mm. The caliper distances used before were 1-3 mm short, worst for the ones to LCD bottom.
-    P = {'logo_side': (-29.00, 21.90), 'arm_tip': (-104.65, -16.95), 'lcd_top': (63.69, 24.44), 'lcd_bottom': (5.40, -35.80)}
+    # Second full-shell test print: holes 1 and 3 good; 2 moved 1.5 mm and 4 moved 1.8 mm toward the LCD (left, seen
+    # from the back). All six post distances are now within 1.1 mm of the original cover's.
+    P = {'logo_side': (-27.56, 22.30), 'arm_tip': (-103.05, -16.20), 'lcd_top': (63.69, 24.44), 'lcd_bottom': (5.40, -35.80)}
     from shapely.geometry import LinearRing, Point
     t = open(os.path.join(os.path.dirname(__file__), '..', 'cover_geometry.scad')).read().split('cover_outline =')[1].split(';')[0]
     ring = LinearRing([[float(u), float(v)] for u, v in re.findall(r'\[(-?[\d.]+), (-?[\d.]+)\]', t)])

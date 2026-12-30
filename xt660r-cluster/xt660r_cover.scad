@@ -42,6 +42,8 @@ post_rib_t = 1.2;
 post_hole_d = 2.5;
 // How deep the screw hole goes into the post.
 post_hole_depth = 10;
+// The arm-tip post sits under the sloped end face, so its hole is shallower (leaves 2 mm of plastic above it).
+post_tip_hole_depth = 7;
 
 /* [Rubber buttons] */
 // Room between the rubber button and the hole, per side.
@@ -160,7 +162,7 @@ module post_add(p) {
     intersection() {
         translate([p[0], p[1], tip]) cylinder(d = p[2], h = 40);
         // the part below the rim overlaps 1 mm into the body so the two always join
-        union() { outer_mesh(); translate([p[0], p[1], tip]) cylinder(d = p[2] + 1, h = max(0, rim_z - tip) + 1); }
+        union() { outer_mesh(); if (tip < rim_z) translate([p[0], p[1], tip]) cylinder(d = p[2] + 1, h = rim_z - tip + 1); }
     }
     // rib from the post to the nearest inside wall (kept above the rim's inner lip)
     if (!is_undef(p[5])) intersection() {
@@ -171,7 +173,7 @@ module post_add(p) {
         outer_mesh();
     }
 }
-module post_cut(p) { translate([p[0], p[1], post_tip(p) - 1]) cylinder(d = post_hole_d, h = post_hole_depth + 1); }
+module post_cut(p) { translate([p[0], p[1], post_tip(p) - 1]) cylinder(d = post_hole_d, h = (p[4] ? post_tip_hole_depth : post_hole_depth) + 1); }
 
 // ---------------------------------------------------------------- buttons
 // b = [x, y, rubber length, rubber width, angle, ridge top z, squareness]

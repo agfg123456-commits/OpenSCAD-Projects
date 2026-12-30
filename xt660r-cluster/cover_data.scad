@@ -3,10 +3,10 @@
 
 // Screw posts: [x, y, outer diameter, tip z, stop at the inner lip?, rib end x, rib end y]
 // tip z is ignored when the post stops at the inner lip. The rib runs from the post to the inside wall.
-post_logo_side = [-27.93, 23.15, 6.2, -2.2, false, -31.90, 31.64];
-post_arm_tip   = [-102.07, -15.75, 7.2, 2.9, true, undef, undef];
+post_logo_side = [-29.00, 21.90, 6.2, -2.2, false, -34.35, 32.85];
+post_arm_tip   = [-104.65, -16.95, 7.2, 2.9, true, undef, undef];
 post_lcd_top   = [63.69, 24.44, 6.2, -0.2, false, 64.17, 31.26];
-post_lcd_bottom= [5.98, -31.70, 6.2, -0.2, false, -3.32, -39.28];
+post_lcd_bottom= [5.40, -35.80, 6.2, -0.2, false, -1.94, -42.34];
 
 // Rubber buttons, fitted to the rubber outline in the scan (both the same size):
 // [x, y, rubber length, rubber width, angle, ridge top z, squareness (2 = ellipse)]

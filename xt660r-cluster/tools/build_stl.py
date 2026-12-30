@@ -90,7 +90,9 @@ def post_tip(p):
     return g('rim_z') + g('rim_inner_lip_setback') if p[4] else p[3]
 def post_add(p):
     tip = post_tip(p)
-    m = cyl(p[0], p[1], tip, p[2], 40) ^ (outer + cyl(p[0], p[1], tip, p[2] + 1, max(0, g('rim_z') - tip) + 1))
+    # a post that ends above the rim is simply trimmed to the cover's outside (the arm-tip post is close to the end wall)
+    keep = outer if tip >= g('rim_z') else outer + cyl(p[0], p[1], tip, p[2] + 1, g('rim_z') - tip + 1)
+    m = cyl(p[0], p[1], tip, p[2], 40) ^ keep
     if p[5] is not None:
         dx, dy = p[5] - p[0], p[6] - p[1]; ln = float(np.hypot(dx, dy)); t = g('post_rib_t')
         rb = g('rim_z') + g('rim_inner_lip_setback')
@@ -99,7 +101,7 @@ def post_add(p):
         m = m + (rib ^ outer)
     return m
 def post_cut(p):
-    return cyl(p[0], p[1], post_tip(p) - 1, g('post_hole_d'), g('post_hole_depth') + 1)
+    return cyl(p[0], p[1], post_tip(p) - 1, g('post_hole_d'), g('post_tip_hole_depth' if p[4] else 'post_hole_depth') + 1)
 
 def oval(L, W, n=2.0):
     t = np.radians(np.arange(FN) * 360.0 / FN)

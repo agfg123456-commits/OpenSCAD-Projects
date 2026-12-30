@@ -313,6 +313,17 @@ if USE_TRACE:
     # light clean-up only: the small steps at the top-right corner, the LCD end and near the arm tip are real
     # (the scanned cover has them too, and the caliper end length E needs them)
     Pout=Pout.simplify(0.01)   # already clean: straight walls + corner rounds fitted to the tracing (tools/cad_outline.py)
+    # Test fit of the full shell: at the arm tip the cover stuck out 2.8 mm past the bottom half, against 1.0-1.2 mm
+    # along both sides of the arm, so the end comes in. The original cover (scan) agrees: its tip post sits 3.7 mm from
+    # the end. Only the end wall moves; both sides of the arm and everything else stay. Corners keep a 3 mm round.
+    TIP_END_IN=1.5
+    _tn=np.array([-0.8682,-0.4962])
+    _q=np.array(Pout.exterior.coords); _e=(_q@_tn).max()
+    _t=np.array([-_tn[1],_tn[0]]); _c=_tn*(_e-TIP_END_IN)
+    _keep=sg.Polygon([_c+_t*400,_c-_t*400,_c-_t*400-_tn*800,_c+_t*400-_tn*800])
+    _cl=Pout.intersection(_keep); _box=sg.box(-200,-200,-92,200); TIP_CORNER_R=3.7
+    _rd=_cl.buffer(-TIP_CORNER_R,join_style=1,resolution=32).buffer(TIP_CORNER_R,join_style=1,resolution=32)
+    Pout=sg.polygon.orient(_rd.intersection(_box).union(_cl.difference(_box)).buffer(0.001,join_style=2).buffer(-0.001,join_style=2),1.0)
     # The tracing is the BOTTOM half. The cover fits over it, so its outline is the bottom half's grown outward.
     # 1.0 mm is what the test slice you approved had along the arm (0.6-1.5 mm, about 1.0 square to the wall),
     # with the groove 1.5-2.7 mm in from the cover's edge; that groove stays where it was relative to the cover edge.

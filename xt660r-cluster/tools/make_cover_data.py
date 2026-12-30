@@ -3,7 +3,7 @@
 Run with the scan-processing outputs (win_final.npy, win_plane.npy, tip_post.npy)
 in the directory given as the first argument.
 """
-import sys, os, numpy as np
+import sys, os, re, numpy as np
 src = sys.argv[1]
 out = os.path.join(os.path.dirname(__file__), '..', 'cover_data.scad')
 # Inputs are in the scan frame, which is the cover's mirror image: mirror X back here.
@@ -35,15 +35,21 @@ with open(out, 'w') as fh:
     # Window A now comes from cover_geometry.scad (tools/geom.py): the arm's flat top shrunk by a border.
     fh.write('// Screw posts: [x, y, outer diameter, tip z, stop at the inner lip?, rib end x, rib end y]\n')
     fh.write('// tip z is ignored when the post stops at the inner lip. The rib runs from the post to the inside wall.\n')
-    # Screw posts at the bottom half's holes. The hole pattern comes from the user's caliper (centre-to-centre
-    # 1-2 83.7, 2-3 91.6, 3-4 80.5, 4-1 109.2, 1-3 170.6, 2-4 64.5 mm; solved to 0.04 mm), placed by a best fit
-    # weighted on posts 1 and 2, which earlier test prints had already moved onto their holes.
-    # (History: post 2 was moved by test fits 2-4, post 1 by test fits 1-2, before the caliper numbers came.)
-    Hh = np.load(os.path.join(os.path.dirname(__file__), '..', 'scan', 'hole_positions_from_caliper.npy'))
-    fh.write(f'post_logo_side = [{Hh[1,0]:.2f}, {Hh[1,1]:.2f}, 6.2, -2.2, false, -31.90, 31.64];\n')
-    fh.write(f'post_arm_tip   = [{Hh[0,0]:.2f}, {Hh[0,1]:.2f}, 7.2, 2.9, true, undef, undef];\n')
-    fh.write(f'post_lcd_top   = [{Hh[2,0]:.2f}, {Hh[2,1]:.2f}, 6.2, -0.2, false, 64.17, 31.26];\n')
-    fh.write(f'post_lcd_bottom= [{Hh[3,0]:.2f}, {Hh[3,1]:.2f}, 6.2, -0.2, false, -3.32, -39.28];\n\n')
+    # Screw posts at the bottom half's holes. Hole 1 (LCD top) was perfect on the full-shell test print and stays.
+    # The other three were re-measured from the photo of that print on the bottom half: camera fitted to the print's
+    # known blue edge, then each hole read off in the cover's frame. The original cover's own posts (scan, +1 %) agree
+    # within about 0.5 mm. The caliper distances used before were 1-3 mm short, worst for the ones to LCD bottom.
+    P = {'logo_side': (-29.00, 21.90), 'arm_tip': (-104.65, -16.95), 'lcd_top': (63.69, 24.44), 'lcd_bottom': (5.40, -35.80)}
+    from shapely.geometry import LinearRing, Point
+    t = open(os.path.join(os.path.dirname(__file__), '..', 'cover_geometry.scad')).read().split('cover_outline =')[1].split(';')[0]
+    ring = LinearRing([[float(u), float(v)] for u, v in re.findall(r'\[(-?[\d.]+), (-?[\d.]+)\]', t)])
+    def rib(k):   # rib end: the inside face of the nearest wall (walls are 3.5 mm thick)
+        q = np.array(P[k]); e = np.array(ring.interpolate(ring.project(Point(q))).coords[0]); d = np.linalg.norm(e - q)
+        e = q + (e - q) * (d - 3.5) / d; return f'{e[0]:.2f}, {e[1]:.2f}'
+    fh.write(f"post_logo_side = [{P['logo_side'][0]:.2f}, {P['logo_side'][1]:.2f}, 6.2, -2.2, false, {rib('logo_side')}];\n")
+    fh.write(f"post_arm_tip   = [{P['arm_tip'][0]:.2f}, {P['arm_tip'][1]:.2f}, 7.2, 2.9, true, undef, undef];\n")
+    fh.write(f"post_lcd_top   = [{P['lcd_top'][0]:.2f}, {P['lcd_top'][1]:.2f}, 6.2, -0.2, false, 64.17, 31.26];\n")
+    fh.write(f"post_lcd_bottom= [{P['lcd_bottom'][0]:.2f}, {P['lcd_bottom'][1]:.2f}, 6.2, -0.2, false, {rib('lcd_bottom')}];\n\n")
     R = np.load(os.path.join(os.path.dirname(__file__), '..', 'scan', 'rubber_buttons_fit.npy'))
     L_, W_, n_ = R[:, 2].mean(), R[:, 3].mean(), R[:, 5].mean()
     fh.write('// Rubber buttons, fitted to the rubber outline in the scan (both the same size):\n')

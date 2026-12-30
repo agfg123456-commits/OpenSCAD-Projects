@@ -95,3 +95,11 @@ under the arm is at the bottom. (Early versions were mirrored; fixed.)
 The cover's outline is that grown outward by `COVER_OVERHANG` = 1.0 mm (tools/geom.py), the overhang the
 approved test slice had along the arm. The rim groove stays 1.5-2.7 mm in from the cover's edge, so it sits
 0.5-1.7 mm in from the bottom half's outer edge. See `scan/cover-over-bottom-section.png`.
+
+### Full-shell test fit 1 (replaces the caliper hole pattern)
+- Hole 1 (LCD top) fitted and did not move. The other three posts were re-measured from the test-fit photos (camera
+  fitted to the print's known blue edge); the original cover's posts in the scan agree within about 0.5 mm.
+  The caliper centre-to-centre distances (`scan/hole_positions_from_caliper.npy`) were 1-3 mm short and are no longer used.
+- The arm's end wall came in 1.5 mm (`TIP_END_IN`, tools/geom.py).
+- The arm-tip screw hole is 7 mm deep (`post_tip_hole_depth`), because the sloped end face is right above it.
+- `scan/fit-check-on-photos.png`: old (red) and new (green) positions drawn on the photos.

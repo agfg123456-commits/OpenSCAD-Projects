@@ -12,9 +12,22 @@ characters that hop along the channel and drop into the hole at each number.
 | 5 tokens | about 15 mm | face up, no supports |
 | 5 pegs | 5.6 mm dia. | wide end down, use a brim |
 
-**Multi-colour:** select all `stl/board1_0-10_*.stl` files, import them together
-as one object with multiple parts, and give each part its filament. The same
-goes for each token. `peg_print_5.stl` is one peg; print five.
+**Multi-colour (Bambu Studio):** open the plates in `3mf/` one at a time.
+Choose your own printer, and load filament 1 white, 2 green, 3 black, 4 red.
+Accept those colours if a colour-matching window appears. If the prime tower
+overlaps a part, drag it to the empty strip at the front.
+
+| Plate | Contents |
+|---|---|
+| `plate1_test_boards_0-20_frog` | boards 0-10 and 11-20, frog, one peg: check the fit first |
+| `plate2_boards_21-50` | the other three boards |
+| `plate3_characters` | car, bunny, ladybug, apple, four pegs |
+
+Print profiles for A1, P1S/X1 and P2S (0.4 mm nozzle) are in `profiles/`:
+File > Import > Import Configs, then pick "Number line 0.20mm" as the process.
+
+`./make_3mf.py` regenerates both folders from `stl/`. For other slicers, import
+all `stl/<part>_*.stl` files together as one object with multiple parts.
 
 **Single extruder:** set `inlay_gap = 0.15`, rebuild, print each colour
 separately and glue the pieces into their recesses.

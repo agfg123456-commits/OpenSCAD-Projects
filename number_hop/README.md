@@ -17,22 +17,17 @@ Filaments: 1 white, 2 green, 3 black, 4 red. The process profiles in
 
 | Plate in `3mf/` | Contents |
 |---|---|
-| `press_fit_gauge` | one pin and five hole sizes; print this first |
+| `press_fit_gauge` | one pin and five hole sizes, to check the dowel fit |
 | `characters` | frog, car, bunny, ladybug, apple (face down) |
 | `bottoms_0-30`, `bottoms_31-50` | bottom layers with pins, end cap |
-| `tops_0-30`, `tops_31-50` | lids with numbers |
+| `tops_fit4.9_0-30`, `tops_fit4.9_31-50` | lids with numbers |
 
 ## Dowel fit
 
-Boards use the 5.0 hole. Press the gauge pin into each hole. If a different one
-feels best, set **X-Y hole compensation** on the *tops* plates:
-
-| Best hole | 4.9 | 5.0 | 5.1 | 5.2 | 5.3 |
-|---|---|---|---|---|---|
-| Compensation (mm) | -0.05 | 0 | 0.05 | 0.10 | 0.15 |
-
-Or change `dowel_af` in `Regua_T.scad` and rebuild. If a fit is still loose, put
-a tiny drop of super glue in the hole, not on the pin or near the track.
+The tops use the 4.9 hole, chosen with the printed gauge. Leave X-Y hole
+compensation at 0. For another printer or filament, print the gauge again and
+set `dowel_af` in `Regua_T.scad`, then rebuild. If a fit is loose, put a tiny
+drop of super glue in the hole, not on the pin or near the track.
 
 ## Extend to 100
 

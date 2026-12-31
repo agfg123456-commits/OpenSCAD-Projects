@@ -11,7 +11,7 @@ clearance=.30;
 // Alignment dowels: round pins on the bottom press into hexagonal holes in the
 // top. Six flats grip the pin and the corners leave room for glue if needed.
 dowel_d=5.0;       // pin diameter
-dowel_af=5.0;      // hole across flats: smaller = tighter (see gauge_holes)
+dowel_af=4.9;      // hole across flats: smaller = tighter; 4.9 chosen with the printed gauge
 dowel_h=2.0; dowel_hole_h=2.4;   // 0.4 left at the tip so the layers close fully
 tab_gap=.2;        // joint tabs sit this far below the lid
 cap_len=10;        // removable end piece

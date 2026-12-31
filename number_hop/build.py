@@ -117,7 +117,7 @@ def plan(start, end):
         tops.append((f"top_{tag}", [
             (c, slot, part("Regua_T.scad", f"top_{tag}_{c}", part="top" + ("lime" if c == "green" else c), **d))
             for c, slot in (("white", WHITE), ("green", GREEN), ("black", BLACK), ("red", RED))]))
-    for kind, objs in (("bottoms", bottoms), ("tops", tops)):
+    for kind, objs in (("bottoms", bottoms), ("tops_fit4.9", tops)):
         for i in range(0, len(objs), 3):
             group = objs[i:i + 3]
             tag = group[0][0].split("_")[1].split("-")[0] + "-" + group[-1][0].split("-")[-1]

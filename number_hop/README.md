@@ -7,7 +7,7 @@ with these changes:
 
 - Ten press-fit dowels per board line the top up with the bottom.
 - A removable end cap covers the joint sockets after 50 and closes the track.
-- The bunny, ladybug and apple pegs moved so they no longer hit the tick marks.
+- The bunny, ladybug, apple and rocket pegs moved so they no longer hit the tick marks.
 - Joint tabs sit 0.2 mm lower so neighbouring boards lie flat.
 
 ## Print
@@ -18,7 +18,8 @@ Filaments: 1 white, 2 green, 3 black, 4 red. The process profiles in
 | Plate in `3mf/` | Contents |
 |---|---|
 | `press_fit_gauge` | one pin and five hole sizes, to check the dowel fit |
-| `characters` | frog, car, bunny, ladybug, apple (face down) |
+| `characters_face_only` | frog, car, bunny, ladybug, apple, rocket: white bodies, colour only in the first 0.6 mm (fastest) |
+| `characters` | frog, car, bunny, ladybug, apple, coloured all the way through |
 | `bottoms_0-30`, `bottoms_31-50` | bottom layers with pins, end cap |
 | `tops_fit4.9_0-30`, `tops_fit4.9_31-50` | lids with numbers |
 

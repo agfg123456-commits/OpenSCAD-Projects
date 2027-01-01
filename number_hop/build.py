@@ -23,10 +23,14 @@ WHITE, GREEN, BLACK, RED = range(4)
 CHARACTERS = {
     "frog":    dict(base=GREEN, cream=WHITE, dark=BLACK, light=WHITE),
     "car":     dict(base=RED, cream=WHITE, yellow=WHITE, dark=BLACK, light=WHITE),
-    "rabbit":  dict(base=WHITE, pink=RED, dark=BLACK, light=WHITE),
+    "rabbit":  dict(base=WHITE, cream=WHITE, pink=RED, dark=BLACK, light=WHITE),
     "ladybug": dict(base=RED, dark=BLACK, light=WHITE),
     "apple":   dict(base=RED, cream=WHITE, dark=BLACK, light=GREEN),
 }
+# Same figures with a one-colour body; only the first FACE_H mm (the face, which
+# prints on the bed) is coloured, so filament changes stop after three layers
+FACE_H, BODY = 0.6, WHITE
+FACE_ONLY = {**CHARACTERS, "rocket": dict(base=WHITE, cream=BLACK, pink=RED, yellow=RED, dark=BLACK, light=BLACK)}
 
 
 def scad(source, out, **defs):
@@ -131,6 +135,14 @@ def plan(start, end):
              [(r, slot, part("Personagens_T.scad", f"{c}_{r}", character=c, part=r)) for r, slot in regions.items()],
              {"wall_loops": 6})   # makes the pegs solid
             for k, (c, regions) in enumerate(CHARACTERS.items())]
+        plates["characters_face_only"] = [
+            (c, 60 + 45 * (k % 3), 170 - 45 * (k // 3),
+             [("body", BODY, part("Personagens_T.scad", f"faceonly-{c}_body", character=c, part="body", detail_h=FACE_H))] +
+             [("face" if r == "base" else r, slot,
+               part("Personagens_T.scad", f"faceonly-{c}_{r}", character=c, part="face" if r == "base" else r, detail_h=FACE_H))
+              for r, slot in regions.items()],
+             {"wall_loops": 6})
+            for k, (c, regions) in enumerate(FACE_ONLY.items())]
         plates["press_fit_gauge"] = [
             ("gauge_holes", 104, 150, [("white", WHITE, part("Regua_T.scad", "gauge_holes", part="gauge_holes"))], {}),
             ("gauge_pin", 128, 122, [("white", WHITE, part("Regua_T.scad", "gauge_pin", part="gauge_pin"))], {})]

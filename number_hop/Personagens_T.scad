@@ -1,7 +1,7 @@
 // Character-shaped, wide, flat grips with integrated peg. Original illustrations.
 // Front faces print DOWN. Colors are optional inlaid volumes, not loose decorations.
 character="frog";
-part="solid"; // solid, base, cream, pink, yellow, dark, light, preview
+part="solid"; // body, face, solid, base, cream, pink, yellow, dark, light, preview
 peg_d=4.8; foot_d=7.7; peg_h=5.6; body_h=5.8; detail_h=.8; figure_scale=.70;
 $fn=72;
 module at(x,y){translate([x,y])children();}
@@ -224,7 +224,7 @@ module planar(){scale([figure_scale,figure_scale])mirror([1,0,0])children();}
 module skin(){planar()outline();}
 module peg(){
  // Keep the figure within 5.9 mm below its peg, or it rides on the tick marks.
- y=(character=="car"?-5:character=="doll"?-12:character=="rabbit"?-11.65:character=="ladybug"?-11.65:character=="apple"?-13.65:character=="rocket"?-8:character=="kangaroo"?-8:character=="horse"?-5:character=="dolphin"?-1:-9)*figure_scale;
+ y=(character=="car"?-5:character=="doll"?-12:character=="rabbit"?-11.65:character=="ladybug"?-11.65:character=="apple"?-13.65:character=="rocket"?-16.65:character=="kangaroo"?-8:character=="horse"?-5:character=="dolphin"?-1:-9)*figure_scale;
  translate([0,y,body_h-.08])cylinder(h=3.28,d=peg_d);
  translate([0,y,body_h-.08])cylinder(h=.78,d1=6.1,d2=peg_d);
  translate([0,y,body_h+3.1])cylinder(h=1.5,d1=peg_d,d2=foot_d);
@@ -232,9 +232,9 @@ module peg(){
 }
 // The front is flat and the outline is rounded through several Z layers.
 // Small curved steps correspond to standard 0.20 mm FDM layers.
-module shape(){
+module shape(first=0){ // first: number of 0.2 mm face layers to leave out
  union(){
-  for(i=[0:4]){
+  for(i=[first:4]){
     z=i*.20;
     r=1.0-sqrt(max(0,1-pow(1-z,2)));
     translate([0,0,z])linear_extrude(.205)offset(delta=-r)skin();
@@ -251,6 +251,18 @@ module shape(){
 module allregions(){for(i=[0:4])region(i);}
 if(part=="solid"){
  difference(){shape();translate([0,0,-.05])linear_extrude(.55)planar()allregions();}
+}
+// Face-only colouring: one-colour body, and a face layer detail_h thick that
+// holds the character's own colour around the inlaid details.
+else if(part=="body"){
+ shape(round(detail_h/.2));
+}
+else if(part=="face"){
+ n=round(detail_h/.2);
+ union()for(i=[0:n-1])translate([0,0,i*.2])linear_extrude(i<n-1?.205:.2)difference(){
+  offset(delta=-(1-sqrt(1-pow(1-i*.2,2))))skin();
+  planar()allregions();
+ }
 }
 else if(part=="base"){
  difference(){shape();translate([0,0,-.05])linear_extrude(detail_h+.05)planar()allregions();}

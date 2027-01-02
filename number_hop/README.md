@@ -19,6 +19,7 @@ Filaments: 1 white, 2 green, 3 black, 4 red. The process profiles in
 |---|---|
 | `press_fit_gauge` | one pin and five hole sizes, to check the dowel fit |
 | `characters_face_only` | frog, car, bunny, ladybug, apple, rocket: white bodies, colour only in the first 0.6 mm (fastest) |
+| `characters_more_face_only` | penguin, panda, turtle, dinosaur, strawberry, watermelon, mushroom, football, same style |
 | `characters` | frog, car, bunny, ladybug, apple, coloured all the way through |
 | `bottoms_0-30`, `bottoms_31-50` | bottom layers with pins, end cap |
 | `tops_fit4.9_0-30`, `tops_fit4.9_31-50` | lids with numbers |

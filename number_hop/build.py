@@ -31,6 +31,16 @@ CHARACTERS = {
 # prints on the bed) is coloured, so filament changes stop after three layers
 FACE_H, BODY = 0.6, WHITE
 FACE_ONLY = {**CHARACTERS, "rocket": dict(base=WHITE, cream=BLACK, pink=RED, yellow=RED, dark=BLACK, light=BLACK)}
+MORE_FACE_ONLY = {
+    "penguin":    dict(base=BLACK, cream=WHITE, pink=RED, dark=BLACK, light=WHITE),
+    "panda":      dict(base=WHITE, pink=RED, dark=BLACK, light=WHITE),
+    "turtle":     dict(base=GREEN, cream=WHITE, pink=RED, dark=BLACK),
+    "dinosaur":   dict(base=GREEN, cream=WHITE, pink=RED, dark=BLACK),
+    "strawberry": dict(base=RED, cream=WHITE, dark=BLACK, light=GREEN),
+    "watermelon": dict(base=GREEN, cream=WHITE, pink=RED, dark=BLACK),
+    "mushroom":   dict(base=WHITE, pink=RED, dark=BLACK, light=WHITE),
+    "football":   dict(base=WHITE, dark=BLACK),
+}
 
 
 def scad(source, out, **defs):
@@ -135,14 +145,15 @@ def plan(start, end):
              [(r, slot, part("Personagens_T.scad", f"{c}_{r}", character=c, part=r)) for r, slot in regions.items()],
              {"wall_loops": 6})   # makes the pegs solid
             for k, (c, regions) in enumerate(CHARACTERS.items())]
-        plates["characters_face_only"] = [
-            (c, 60 + 45 * (k % 3), 170 - 45 * (k // 3),
-             [("body", BODY, part("Personagens_T.scad", f"faceonly-{c}_body", character=c, part="body", detail_h=FACE_H))] +
-             [("face" if r == "base" else r, slot,
-               part("Personagens_T.scad", f"faceonly-{c}_{r}", character=c, part="face" if r == "base" else r, detail_h=FACE_H))
-              for r, slot in regions.items()],
-             {"wall_loops": 6})
-            for k, (c, regions) in enumerate(FACE_ONLY.items())]
+        for plate, figures in (("characters_face_only", FACE_ONLY), ("characters_more_face_only", MORE_FACE_ONLY)):
+            plates[plate] = [
+                (c, 60 + 45 * (k % 3), 170 - 45 * (k // 3),
+                 [("body", BODY, part("Personagens_T.scad", f"faceonly-{c}_body", character=c, part="body", detail_h=FACE_H))] +
+                 [("face" if r == "base" else r, slot,
+                   part("Personagens_T.scad", f"faceonly-{c}_{r}", character=c, part="face" if r == "base" else r, detail_h=FACE_H))
+                  for r, slot in regions.items()],
+                 {"wall_loops": 6})
+                for k, (c, regions) in enumerate(figures.items())]
         plates["press_fit_gauge"] = [
             ("gauge_holes", 104, 150, [("white", WHITE, part("Regua_T.scad", "gauge_holes", part="gauge_holes"))], {}),
             ("gauge_pin", 128, 122, [("white", WHITE, part("Regua_T.scad", "gauge_pin", part="gauge_pin"))], {})]

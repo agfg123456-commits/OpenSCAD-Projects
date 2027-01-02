@@ -111,7 +111,42 @@ module dolphin(){
   hull(){at(4,-3)circle(4.3);at(-2,-12)circle(3);at(8,-8)circle(3);}
  }
 }
+// ---- Extra set for white, green, black and red ----
+module smile(y,w=3){stroke([[-w,y+1.3],[-w*.55,y+.3],[0,y],[w*.55,y+.3],[w,y+1.3]],.65);}
+module eyes(x,y,r=1.9){for(k=[-1,1])at(k*x,y)el(r,r*1.15);}
+module penguin(){
+ at(0,-4)el(15,16.5);at(0,11)circle(11.5);
+ for(k=[-1,1]){at(k*6.5,-19)el(6.3,4.4);hull(){at(k*12,2)circle(3.2);at(k*18,-9)circle(2.8);}}
+}
+module pandahead(){at(0,-1)el(19,16.5);}
+module panda(){pandahead();for(x=[-13,13])at(x,12.5)circle(6.9);}
+module turtle(){
+ hull(){at(-13,-6)circle(5);at(8,-6)circle(5);at(-3,3)el(13.5,12);}
+ hull(){at(9,-5)circle(4.5);at(16,3)circle(5);}
+ at(18,6)circle(7.4);
+ for(x=[-11,6])hull(){at(x,-7)circle(4);at(x,-10.8)circle(3.8);}
+ hull(){at(-16,-7)circle(3);at(-21.5,-8.5)circle(1.9);}
+}
+module dinosaur(){
+ at(-3,-6)el(14,10.2);
+ hull(){at(6,-3)circle(7);at(12,12)circle(5.2);}
+ at(15.5,15)el(8.6,6.6);
+ hull(){at(-12,-6)circle(6);at(-20,-3)circle(4);}hull(){at(-20,-3)circle(4);at(-26,4)circle(2.3);}
+ for(x=[-10,5])hull(){at(x,-9)circle(4.2);at(x,-14)circle(4);}
+ for(p=[[-11,2],[-3.5,4.5],[4,6]])at(p[0],p[1])circle(4.3);
+}
+module strawleaf(){for(a=[-75,-38,0,38,75])at(0,13.5)rotate(a+180)at(0,4.5)el(2.9,5.6);at(0,13.5)circle(3.6);}
+module strawberry(){hull(){for(x=[-9,9])at(x,5)circle(9.8);at(0,-15)circle(5.5);}at(0,13.5)circle(5.6);}
+module slice(r){intersection(){at(0,10)circle(r);at(0,-20)square([80,60],center=true);}}
+module watermelon(){offset(2)offset(-2)slice(21);}
+module mushcap(){hull(){for(x=[-13,13])at(x,4.5)circle(6);at(0,9)el(15,13);}}
+module mushroom(){mushcap();hull(){for(x=[-6.5,6.5])at(x,-10)circle(6);for(x=[-5.5,5.5])at(x,2)circle(5);}}
+module football(){circle(18.5);}
 module outline(){
+ if(character=="penguin")penguin();if(character=="panda")panda();
+ if(character=="turtle")turtle();if(character=="dinosaur")dinosaur();
+ if(character=="strawberry")strawberry();if(character=="watermelon")watermelon();
+ if(character=="mushroom")mushroom();if(character=="football")football();
 
     if(character=="horse")horse();if(character=="dolphin")dolphin();
     if(character=="kangaroo")kangaroo();
@@ -123,6 +158,11 @@ module outline(){
     if(character=="doll")doll();if(character=="rocket")rocket();
 }
 module cream(){
+ if(character=="penguin"){at(0,-6)el(9.8,11);for(x=[-4.1,4.1])at(x,11.5)circle(5.6);}
+ if(character=="turtle")for(p=[[-11,2.5,2.7],[-3,7.5,3.1],[5,2.5,2.7],[-3,-.2,2.3]])at(p[0],p[1])circle(p[2]);
+ if(character=="dinosaur")for(p=[[-10,-5,2.1],[-3.5,-8.5,1.7],[-2,-2.5,2.1]])at(p[0],p[1])circle(p[2]);
+ if(character=="strawberry")for(p=[[-12.5,3.5],[12.5,3.5],[-9.5,-5],[9.5,-5],[-4.5,-12],[4.5,-12],[0,-7.5]])at(p[0],p[1])el(1.05,1.6);
+ if(character=="watermelon")slice(18.2);
  if(character=="horse"){at(20,11)el(5.7,3.7);}
  if(character=="dolphin"){hull(){at(-12,-7)circle(2.4);at(0,-5)circle(4);at(12,1.5)circle(4);at(22,4)circle(2.2);}}
 
@@ -137,6 +177,12 @@ module cream(){
 
 }
 module pink(){
+ if(character=="penguin"){at(0,7.6)el(3.2,2.1);for(x=[-7,7])at(x,-19.3)el(4,2.3);}
+ if(character=="panda")for(x=[-12.3,12.3])at(x,-7)el(2.5,1.7);
+ if(character=="turtle")at(14.6,4.3)el(1.6,1.1);
+ if(character=="dinosaur")for(p=[[-11,2.7],[-3.5,5.2],[4,6.7]])at(p[0],p[1])circle(2.5);
+ if(character=="watermelon")slice(16.2);
+ if(character=="mushroom")intersection(){mushcap();at(0,23)square([60,46],center=true);}
  if(character=="horse"){at(8.4,23)rotate(10)el(1.6,4.7);at(14.6,22)rotate(-16)el(1.4,4.3);at(16.3,10.1)el(1.6,1.0);}
 
     if(character=="kangaroo"){at(7,29)rotate(17)el(2.3,9.5);at(15,29)rotate(-12)el(1.9,7.8);}
@@ -158,6 +204,26 @@ module yellow(){
     
 }
 module dark(){
+ if(character=="penguin")eyes(3.8,12);
+ if(character=="panda"){
+  difference(){for(x=[-13,13])at(x,12.5)circle(6.9);offset(delta=1)pandahead();}
+  for(k=[-1,1])at(k*7.4,1.2)rotate(k*-28)el(4.1,5.5);
+  at(0,-4.6)el(2.7,1.9);stroke([[0,-5],[0,-8]],.65);at(0,-8.6)smile(0);
+ }
+ if(character=="turtle"){
+  stroke([[-15,-5],[-9,-6.2],[-3,-6.6],[3,-6.2],[9.5,-4.6]],.7);
+  at(19.2,8)el(1.6,1.9);stroke([[16.5,2.6],[18.4,1.7],[20.6,2]],.62);
+ }
+ if(character=="dinosaur"){at(15.8,16.8)el(1.6,1.9);stroke([[14.8,12.2],[17.3,11.3],[20,12.2]],.65);}
+ if(character=="strawberry"){eyes(5,1.2);at(0,-3.2)smile(0);}
+ if(character=="watermelon"){eyes(5,2.5);at(0,-2)smile(0);
+  for(p=[[-11,4],[11,4],[-7.5,-2.2],[7.5,-2.2],[0,5.5]])at(p[0],p[1])el(.9,1.4);}
+ if(character=="mushroom"){eyes(4,-5,1.7);at(0,-9.5)smile(0,2.6);}
+ if(character=="football"){
+  circle(6,$fn=5);
+  for(a=[0:72:288])rotate(a){stroke([[5,0],[12,0]],.7);at(16.6,0)rotate(36)circle(5.6,$fn=5);
+   stroke([[14,-4],[11.5,-8.35]],.7);stroke([[14,4],[11.5,8.35]],.7);}
+ }
  if(character=="horse"){
   for(y=[4,9,14,18])at(3.5,y)circle(3.45);
   at(8.7,18.9)rotate(-20)el(4.6,2.5);
@@ -192,6 +258,10 @@ module dark(){
 
 }
 module light(){
+ if(character=="penguin")for(x=[-3.8,3.8])at(x-.5,12.8)circle(.75);
+ if(character=="panda")for(k=[-1,1])at(k*6.7,2.4)circle(1.7);
+ if(character=="strawberry")strawleaf();
+ if(character=="mushroom")for(p=[[0,14.5,3.4],[-10,8,2.9],[10,8,2.9],[0,5.8,2.2]])at(p[0],p[1])circle(p[2]);
  if(character=="horse")at(14.9,16.45)circle(.61);
  if(character=="dolphin")at(14.4,9.6)circle(.59);
 
@@ -224,7 +294,10 @@ module planar(){scale([figure_scale,figure_scale])mirror([1,0,0])children();}
 module skin(){planar()outline();}
 module peg(){
  // Keep the figure within 5.9 mm below its peg, or it rides on the tick marks.
- y=(character=="car"?-5:character=="doll"?-12:character=="rabbit"?-11.65:character=="ladybug"?-11.65:character=="apple"?-13.65:character=="rocket"?-16.65:character=="kangaroo"?-8:character=="horse"?-5:character=="dolphin"?-1:-9)*figure_scale;
+ y=(character=="car"?-5:character=="doll"?-12:character=="rabbit"?-11.65:character=="ladybug"?-11.65:character=="apple"?-13.65:character=="rocket"?-16.65:
+   // extra set: 8.35 above the lowest point
+   character=="penguin"?-15:character=="panda"?-9.15:character=="turtle"?-6.2:character=="dinosaur"?-9.65:
+   character=="strawberry"?-12.15:character=="watermelon"?-2.65:character=="mushroom"?-7.65:character=="football"?-10.15:character=="kangaroo"?-8:character=="horse"?-5:character=="dolphin"?-1:-9)*figure_scale;
  translate([0,y,body_h-.08])cylinder(h=3.28,d=peg_d);
  translate([0,y,body_h-.08])cylinder(h=.78,d1=6.1,d2=peg_d);
  translate([0,y,body_h+3.1])cylinder(h=1.5,d1=peg_d,d2=foot_d);
@@ -248,7 +321,14 @@ module shape(first=0){ // first: number of 0.2 mm face layers to leave out
   peg();
  }
 }
-module allregions(){for(i=[0:4])region(i);}
+// Kept as two differences of the outline: OpenSCAD 2021.01 returns nothing for a
+// union whose last member is empty (figures without "light" details).
+module allregions(){
+ intersection(){
+  offset(delta=-1.75)outline();
+  difference(){square(200,center=true);difference(){square(200,center=true);cream();pink();yellow();dark();light();}}
+ }
+}
 if(part=="solid"){
  difference(){shape();translate([0,0,-.05])linear_extrude(.55)planar()allregions();}
 }

@@ -33,8 +33,17 @@ knuckle_r    = 5;
 knuckle_a    = 5;
 knuckle_b    = 8;
 
+/* [Dough cutter] */
+// Cuts one flat piece that lines one half, so each coxinha needs two.
+dough_extra  = 4;         // dough left standing past the rim, all around
+cut_h        = 15;
+cut_wall     = 1.6;       // tapers to cut_edge on the outside
+cut_edge     = 0.5;
+grip_w       = 6;
+grip_h       = 3;
+
 /* [Output] */
-part         = "both";    // [both, a, b]
+part         = "both";    // [both, a, b, cutter]
 close_angle  = 0;         // 0 = open as printed, 180 = closed (preview only)
 
 /* [Hidden] */
@@ -143,6 +152,32 @@ module half_a() half(true);
 module half_b() translate([0, 0, zh]) rotate([-close_angle, 0, 0]) translate([0, 0, -zh])
     mirror([0, 1, 0]) half(false);
 
-if (part == "a") half_a();
+// ---------- dough cutter --------------------------------------------------
+// The cup surface unrolled flat: distance along the bottom of the cup one way,
+// half the distance around the cup to each side. Same area as the cup itself.
+prof = concat([[-31, 0], [-31, sqrt(35*35 - 31*31)]], [for (p = upper) if (p[0] > -31) p]);
+function run(i) = i == 0 ? 0 : run(i - 1) + norm(prof[i] - prof[i-1]);
+flat = [for (i = [0:len(prof)-1]) k*[run(i), PI/2*prof[i][1]]];
+flat_w = max([for (q = flat) q[1]]);
+x_wide = [for (q = flat) if (q[1] == flat_w) q[0]][0];
+module dough(o = 0) offset(r = dough_extra + o)
+    polygon(concat(flat, [for (i = [len(flat)-2:-1:1]) [flat[i][0], -flat[i][1]]]));
+module cutter() {                  // rim down, cutting edge up
+    echo(str("CUTTER: dough ", 2*(flat_w + dough_extra), " wide x ", flat[len(flat)-1][0] + 2*dough_extra, " long"));
+    difference() {
+        union() {
+            linear_extrude(grip_h) dough(grip_w);
+            linear_extrude(cut_h - 5) dough(cut_wall);
+            for (i = [0:9]) linear_extrude(cut_h - 5 + (i + 1)*0.5)
+                dough(cut_wall - (cut_wall - cut_edge)*(i + 1)/10);
+        }
+        translate([0, 0, -1]) linear_extrude(cut_h + 2) dough();
+    }
+    w = flat_w + dough_extra + 0.8;
+    translate([x_wide - 5, -w, 0]) cube([10, 2*w, grip_h]);
+}
+
+if (part == "cutter") cutter();
+else if (part == "a") half_a();
 else if (part == "b") half_b();
 else { color("Goldenrod") half_a(); color("SteelBlue") half_b(); }
